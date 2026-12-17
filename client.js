@@ -1,0 +1,1727 @@
+window.__ModuleLoader__.load({
+  id: '@local/dsh-idea-board',
+  factory(require) {
+    const React = require('react')
+    const h = React.createElement
+    const { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } = React
+
+    const NS = 'dsh-idea-board'
+    const API = '/api/dsh-idea-board'
+    const MAX_TEXT_LENGTH = 2000
+    const EMPTY_WORKSPACES = Object.freeze([])
+    const UNDO_TIMEOUT_MS = 7000
+    const COPY_FEEDBACK_MS = 1800
+    const COPY_FAIL_FEEDBACK_MS = 4000
+    const COPY_SHORTCUT = (() => {
+      try {
+        const platform = typeof navigator !== 'undefined' ? String(navigator.platform || '') : ''
+        return /Mac|iPhone|iPad|iPod/i.test(platform) ? '⌘C' : 'Ctrl+C'
+      } catch {
+        return 'Ctrl+C'
+      }
+    })()
+
+    const zh = {
+      'title': '灵感待办',
+      'subtitle': '随手记下项目里的想法',
+      'refresh': '刷新',
+      'saving': '保存中…',
+      'loading': '正在读取灵感待办…',
+      'loading.context': '正在识别当前项目…',
+      'tabs.aria': '灵感待办视图',
+      'tabs.project': '本项目',
+      'tabs.global': '全局',
+      'capture.toProject': '记到',
+      'capture.placeholder': '写下此刻的想法…',
+      'capture.targetAria': '切换记录目标，当前：{project}',
+      'capture.searchPlaceholder': '搜索项目名称或路径…',
+      'capture.searchAria': '搜索要记到的项目',
+      'capture.clearSearch': '清空搜索',
+      'capture.noMatches': '没有匹配的项目',
+      'capture.matchCount': '匹配到 {n} 个项目',
+      'capture.projectListAria': '选择记录目标项目',
+      'capture.ariaFor': '写下要记到「{project}」的灵感',
+      'capture.hint': 'Enter 记下 · Shift+Enter 换行',
+      'capture.add': '记下',
+      'project.unknown': '未命名项目',
+      'empty.project.title': '还没有记下灵感',
+      'empty.project.body': '等待回复时冒出的念头，先放这里。不用切换任务，也不用马上想清楚。',
+      'empty.done.title': '这里的灵感都完成了',
+      'empty.done.body': '新的念头，随时记在上面的输入框。',
+      'empty.global.title': '还没有待办中的灵感',
+      'empty.global.body': '在任何项目里记下、还没完成的事项，会汇总到这里。',
+      'empty.unbound.title': '这个会话还不属于任何项目',
+      'empty.unbound.body': '请在属于项目工作区的会话中打开灵感待办，就可以把想法记到当前项目。',
+      'empty.unbound.action': '先看看全局待办',
+      'completed.label': '已完成',
+      'completed.show': '展开已完成',
+      'completed.hide': '收起已完成',
+      'item.list.aria': '灵感待办列表',
+      'item.doneList.aria': '已完成灵感列表',
+      'item.markDone': '标为完成',
+      'item.markUndone': '恢复为待办',
+      'item.edit': '编辑灵感',
+      'item.delete': '删除灵感',
+      'item.copy': '复制灵感',
+      'item.copyWithShortcut': '复制灵感（{shortcut}）',
+      'item.copied': '已复制',
+      'item.copySuccess': '已复制，可粘贴',
+      'item.copyFailed': '复制失败，请选中文字后手动复制',
+      'item.editAria': '编辑这条灵感',
+      'item.editPlaceholder': '修改这条灵感…',
+      'item.editHint': 'Enter 保存 · Esc 取消',
+      'item.named': '{action}：{text}',
+      'item.untitled': '未命名灵感',
+      'item.save': '保存',
+      'item.cancel': '取消',
+      'group.current': '当前',
+      'group.aria': '项目待办分组',
+      'group.addTitle': '给「{project}」记下想法',
+      'group.closeTitle': '收起给「{project}」记下的输入框',
+      'group.quickPlaceholder': '给「{project}」记下此刻的想法…',
+      'group.quickHint': 'Enter 记下 · Esc 收起',
+      'time.justNow': '刚刚',
+      'time.minutesAgo': '{n} 分钟前',
+      'time.hoursAgo': '{n} 小时前',
+      'time.daysAgo': '{n} 天前',
+      'error.loadTitle': '没能读取灵感待办',
+      'error.loadBody': '请确认 DSH 正在运行，然后重试。',
+      'error.loadBanner': '刷新失败，当前显示的是上次读取的内容。',
+      'error.save': '没能保存这次修改，请稍后重试。',
+      'error.retry': '重试',
+      'undo.message': '已删除这条灵感',
+      'undo.action': '撤销',
+      'header.button': '灵感',
+      'header.aria': '打开灵感待办',
+      'header.ariaProject': '打开灵感待办：{project}，{n} 条待办',
+      'header.tooltip': '打开灵感待办',
+      'header.tooltipProject': '打开灵感待办 · {project}',
+    }
+
+    const en = {
+      'title': 'Idea inbox',
+      'subtitle': 'Capture thoughts for this project as they come',
+      'refresh': 'Refresh',
+      'saving': 'Saving…',
+      'loading': 'Loading your idea inbox…',
+      'loading.context': 'Finding the current project…',
+      'tabs.aria': 'Idea inbox views',
+      'tabs.project': 'This project',
+      'tabs.global': 'All projects',
+      'capture.toProject': 'Save to',
+      'capture.placeholder': 'Write down the thought while it is fresh…',
+      'capture.targetAria': 'Change capture target, currently {project}',
+      'capture.searchPlaceholder': 'Search projects by name or path…',
+      'capture.searchAria': 'Search projects to save to',
+      'capture.clearSearch': 'Clear search',
+      'capture.noMatches': 'No matching projects',
+      'capture.matchCount': '{n} matching projects',
+      'capture.projectListAria': 'Choose a target project',
+      'capture.ariaFor': 'Write an idea for {project}',
+      'capture.hint': 'Enter to save · Shift+Enter for a new line',
+      'capture.add': 'Save',
+      'project.unknown': 'Untitled project',
+      'empty.project.title': 'No ideas captured yet',
+      'empty.project.body': 'While you wait for a reply, park the thought here. No task switch, and no need to figure it out yet.',
+      'empty.done.title': 'You have finished every idea here',
+      'empty.done.body': 'Whenever a new thought arrives, jot it down above.',
+      'empty.global.title': 'No open ideas yet',
+      'empty.global.body': 'Unfinished ideas from every project will be gathered here.',
+      'empty.unbound.title': 'This session is not in a project yet',
+      'empty.unbound.body': 'Open Idea inbox from a session in a project workspace to save thoughts to that project.',
+      'empty.unbound.action': 'Browse all projects instead',
+      'completed.label': 'Completed',
+      'completed.show': 'Show completed',
+      'completed.hide': 'Hide completed',
+      'item.list.aria': 'Open ideas',
+      'item.doneList.aria': 'Completed ideas',
+      'item.markDone': 'Mark as done',
+      'item.markUndone': 'Move back to open ideas',
+      'item.edit': 'Edit idea',
+      'item.delete': 'Delete idea',
+      'item.copy': 'Copy idea',
+      'item.copyWithShortcut': 'Copy idea ({shortcut})',
+      'item.copied': 'Copied',
+      'item.copySuccess': 'Copied — ready to paste',
+      'item.copyFailed': 'Copy failed — select the text and copy it manually',
+      'item.editAria': 'Edit this idea',
+      'item.editPlaceholder': 'Edit this idea…',
+      'item.editHint': 'Enter to save · Esc to cancel',
+      'item.named': '{action}: {text}',
+      'item.untitled': 'Untitled idea',
+      'item.save': 'Save',
+      'item.cancel': 'Cancel',
+      'group.current': 'Current',
+      'group.aria': 'Project idea groups',
+      'group.addTitle': 'Add an idea to {project}',
+      'group.closeTitle': 'Close the idea box for {project}',
+      'group.quickPlaceholder': 'Jot down a thought for {project}…',
+      'group.quickHint': 'Enter to save · Esc to close',
+      'time.justNow': 'just now',
+      'time.minutesAgo': '{n} min ago',
+      'time.hoursAgo': '{n} hr ago',
+      'time.daysAgo': '{n} d ago',
+      'error.loadTitle': 'Could not load your idea inbox',
+      'error.loadBody': 'Make sure DSH is running, then try again.',
+      'error.loadBanner': 'Refresh failed. Showing the last loaded ideas.',
+      'error.save': 'Could not save that change. Please try again.',
+      'error.retry': 'Try again',
+      'undo.message': 'Idea deleted',
+      'undo.action': 'Undo',
+      'header.button': 'Ideas',
+      'header.aria': 'Open Idea inbox',
+      'header.ariaProject': 'Open Idea inbox: {project}, {n} open',
+      'header.tooltip': 'Open Idea inbox',
+      'header.tooltipProject': 'Open Idea inbox · {project}',
+    }
+
+    function cx() {
+      return Array.from(arguments).filter(Boolean).join(' ')
+    }
+
+    function fill(template, values) {
+      return template.replace(/\{(\w+)\}/g, (match, key) => Object.prototype.hasOwnProperty.call(values, key) ? String(values[key]) : match)
+    }
+
+    function normalizeSearchText(value) {
+      return String(value == null ? '' : value)
+        .normalize('NFKC')
+        .replace(/\\/g, '/')
+        .toLocaleLowerCase()
+        .replace(/\s+/g, ' ')
+        .trim()
+    }
+
+    function filterProjectChoices(choices, query) {
+      const needle = normalizeSearchText(query)
+      if (!needle) return choices
+      const tokens = needle.split(' ')
+      const ranked = []
+      choices.forEach((choice, index) => {
+        const name = normalizeSearchText(choice.name)
+        const path = normalizeSearchText(choice.path)
+        const haystack = name + ' ' + path
+        if (!tokens.every((token) => haystack.includes(token))) return
+        let score = 2
+        if (name === needle) score = 0
+        else if (tokens.every((token) => name.includes(token))) score = 1
+        ranked.push({ choice, index, score })
+      })
+      ranked.sort((a, b) => a.score - b.score || a.index - b.index)
+      return ranked.map((entry) => entry.choice)
+    }
+
+    function hasSelectedText() {
+      try {
+        if (typeof window === 'undefined' || typeof window.getSelection !== 'function') return false
+        const selection = window.getSelection()
+        return !!selection && selection.rangeCount > 0 && !selection.isCollapsed && selection.toString().length > 0
+      } catch {
+        return false
+      }
+    }
+
+    function itemExcerpt(text) {
+      const singleLine = String(text).replace(/\s+/g, ' ').trim()
+      return singleLine.length > 48 ? singleLine.slice(0, 48) + '…' : singleLine
+    }
+
+    // Clipboard writes run one after another so a slow earlier write cannot
+    // overwrite the item a user copied most recently.
+    let clipboardWriteQueue = Promise.resolve()
+    let latestCopyClick = 0
+
+    /**
+     * Copy through the async Clipboard API first. Some embedded/older WebViews
+     * only expose the legacy execCommand path; both are local browser APIs.
+     */
+    async function writeToClipboard(text) {
+      const clipboard = typeof navigator !== 'undefined' ? navigator.clipboard : null
+      if (clipboard && typeof clipboard.writeText === 'function') {
+        try {
+          await clipboard.writeText(text)
+          return true
+        } catch {
+          // Fall through to the selection-based fallback.
+        }
+      }
+      if (typeof document === 'undefined' || !document.body || typeof document.execCommand !== 'function') return false
+      const activeElement = document.activeElement
+      const area = document.createElement('textarea')
+      area.value = text
+      area.setAttribute('readonly', '')
+      area.setAttribute('aria-hidden', 'true')
+      area.style.position = 'fixed'
+      area.style.top = '0'
+      area.style.left = '-9999px'
+      area.style.opacity = '0'
+      let ok = false
+      try {
+        document.body.appendChild(area)
+        area.focus()
+        area.select()
+        try { area.setSelectionRange(0, area.value.length) } catch {}
+        ok = document.execCommand('copy') === true
+      } catch {
+        ok = false
+      } finally {
+        if (area.parentNode) area.parentNode.removeChild(area)
+        if (activeElement && typeof activeElement.focus === 'function') {
+          try { activeElement.focus({ preventScroll: true }) } catch {}
+        }
+      }
+      return ok
+    }
+
+    function copyToClipboard(text) {
+      const write = clipboardWriteQueue.then(
+        () => writeToClipboard(text),
+        () => writeToClipboard(text),
+      )
+      clipboardWriteQueue = write.then(() => undefined, () => undefined)
+      return write
+    }
+
+    function Icon({ name, size = 16, strokeWidth = 1.8, className }) {
+      const base = {
+        xmlns: 'http://www.w3.org/2000/svg',
+        width: size,
+        height: size,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': 'true',
+        focusable: 'false',
+        className,
+      }
+      if (name === 'bulb') {
+        return h('svg', base,
+          h('path', { d: 'M8.5 14.6C7.2 13.5 6.4 12 6.4 10.3a5.6 5.6 0 0 1 11.2 0c0 1.7-.8 3.2-2.1 4.3-.8.7-1.2 1.4-1.3 2.4h-4.4c-.1-1-.5-1.7-1.3-2.4Z' }),
+          h('path', { d: 'M9.5 20.2h5M10.3 17h3.4' }),
+        )
+      }
+      if (name === 'plus') return h('svg', base, h('path', { d: 'M12 5.5v13M5.5 12h13' }))
+      if (name === 'check') return h('svg', base, h('path', { d: 'm5.2 12.4 4.4 4.4L18.8 7.6' }))
+      if (name === 'pencil') {
+        return h('svg', base,
+          h('path', { d: 'M4.2 19.8h4L19.4 8.6a1.6 1.6 0 0 0 0-2.2l-1.8-1.8a1.6 1.6 0 0 0-2.2 0L4.2 15.8v4Z' }),
+          h('path', { d: 'm13.6 6.4 4 4M4.2 15.8l4 4' }),
+        )
+      }
+      if (name === 'trash') {
+        return h('svg', base,
+          h('path', { d: 'M4.2 7h15.6M9.2 7V4.2h5.6V7M6.4 7l.8 12.3a.9.9 0 0 0 .9.8h7.8a.9.9 0 0 0 .9-.8L17.6 7M10 11v5M14 11v5' }),
+        )
+      }
+      if (name === 'copy') {
+        return h('svg', base,
+          h('rect', { x: 8.4, y: 8.4, width: 11.2, height: 11.2, rx: 2 }),
+          h('path', { d: 'M15.8 8.4V6.6a2 2 0 0 0-2-2H6.6a2 2 0 0 0-2 2v7.2a2 2 0 0 0 2 2h1.8' }),
+        )
+      }
+      if (name === 'refresh') {
+        return h('svg', base,
+          h('path', { d: 'M20 11a8 8 0 0 0-14.8-3.6L3.8 9.5M4 4.5v5h5M4 13a8 8 0 0 0 14.8 3.6l1.4-2.1M20 19.5v-5h-5' }),
+        )
+      }
+      if (name === 'folder') {
+        return h('svg', base,
+          h('path', { d: 'M3.4 7.3a2 2 0 0 1 2-2h4.1l2 2.4h7.1a2 2 0 0 1 2 2v7.7a2 2 0 0 1-2 2H5.4a2 2 0 0 1-2-2V7.3Z' }),
+        )
+      }
+      if (name === 'chevron') return h('svg', base, h('path', { d: 'm6 9.2 6 6 6-6' }))
+      if (name === 'search') {
+        return h('svg', base,
+          h('circle', { cx: 10.8, cy: 10.8, r: 6.6 }),
+          h('path', { d: 'm15.7 15.7 4.3 4.3' }),
+        )
+      }
+      if (name === 'close') return h('svg', base, h('path', { d: 'm6.2 6.2 11.6 11.6M17.8 6.2 6.2 17.8' }))
+      if (name === 'alert') {
+        return h('svg', base,
+          h('circle', { cx: 12, cy: 12, r: 8.8 }),
+          h('path', { d: 'M12 7.4v5.3' }),
+          h('circle', { cx: 12, cy: 16.2, r: 0.9, fill: 'currentColor', stroke: 'none' }),
+        )
+      }
+      return null
+    }
+
+    const HEADER_CSS = `
+.dib-quick-btn{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 8px 0 7px;border:0.5px solid transparent;border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;font-weight:500;line-height:18px;white-space:nowrap;cursor:pointer;transition:background-color 120ms ease,color 120ms ease}
+.dib-quick-btn:active{background:var(--dsw-alias-interactive-bg-active)}
+.dib-quick-btn:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:2px}
+.dib-quick-icon{display:inline-grid;place-items:center;flex:none;color:var(--dsw-alias-state-warn-primary)}
+.dib-quick-count{display:inline-grid;place-items:center;min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:var(--dsw-alias-button-primary-dimmed);color:var(--dsw-alias-label-secondary);font-size:10px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+@media(hover:hover){.dib-quick-btn:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}}
+@media(prefers-reduced-motion:reduce){.dib-quick-btn{transition:none}}
+`
+
+    const PANEL_CSS = `
+.dib-root{position:relative;box-sizing:border-box;display:flex;flex-direction:column;width:100%;height:100%;min-width:0;min-height:0;padding:16px 14px 0;color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.5;text-align:left}
+.dib-root *,.dib-root *::before,.dib-root *::after{box-sizing:border-box}
+.dib-head{display:flex;flex:none;align-items:flex-start;justify-content:space-between;gap:10px}
+.dib-heading{display:flex;align-items:center;gap:10px;min-width:0}
+.dib-logo{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-on-color)}
+.dib-title{margin:0;color:var(--dsw-alias-label-primary);font-size:16px;font-weight:600;line-height:22px;letter-spacing:.01em}
+.dib-subtitle{margin-top:1px;overflow:hidden;color:var(--dsw-alias-label-tertiary);font-size:11px;line-height:16px;text-overflow:ellipsis;white-space:nowrap}
+.dib-head-tools{display:flex;flex:none;align-items:center;gap:5px;padding-top:2px}
+.dib-saving{color:var(--dsw-alias-label-tertiary);font-size:11px;line-height:16px;white-space:nowrap}
+.dib-icon-btn{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;padding:0;border:0;border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-tertiary);font:inherit;cursor:pointer;transition:background-color 120ms ease,color 120ms ease}
+.dib-icon-btn:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:2px}
+.dib-icon-btn:disabled{opacity:.45;cursor:default}
+.dib-spin{animation:dib-spin 800ms linear infinite}
+@keyframes dib-spin{to{transform:rotate(360deg)}}
+.dib-tabs{display:grid;flex:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px;margin-top:14px;padding:3px;border:0.5px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-2)}
+.dib-tab{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;height:30px;padding:0 8px;border:0.5px solid transparent;border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;font-weight:500;line-height:18px;white-space:nowrap;cursor:pointer;transition:background-color 120ms ease,color 120ms ease}
+.dib-tab:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:1px}
+.dib-tab[aria-selected="true"]{border-color:var(--dsw-alias-border-l2);background:var(--dsw-alias-card-fill);color:var(--dsw-alias-label-primary)}
+.dib-count{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--dsw-alias-button-primary-dimmed);color:var(--dsw-alias-label-secondary);font-size:10px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.dib-composer{position:relative;flex:none;margin-top:12px;padding:10px 10px 9px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-card-fill);transition:border-color 120ms ease,background-color 120ms ease}
+.dib-composer:focus-within{border-color:var(--dsw-alias-brand-primary)}
+.dib-composer-head{display:flex;align-items:center;gap:5px;min-width:0;margin-bottom:6px;color:var(--dsw-alias-label-tertiary);font-size:11px;line-height:16px}
+.dib-composer-head-icon{display:inline-grid;place-items:center;flex:none}
+.dib-composer-label{flex:none;white-space:nowrap}
+.dib-composer-project{overflow:hidden;color:var(--dsw-alias-label-secondary);font-weight:500;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.dib-target-picker{display:inline-flex;align-items:center;flex:0 1 auto;min-width:0;max-width:100%}
+.dib-target-trigger{-webkit-appearance:none;appearance:none;display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%;height:24px;margin:0;padding:0 5px 0 7px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font:inherit;font-size:11.5px;font-weight:500;line-height:22px;text-align:left;cursor:pointer;transition:border-color 120ms ease,background-color 120ms ease,color 120ms ease}
+.dib-target-trigger-label{overflow:hidden;min-width:0;text-overflow:ellipsis;white-space:nowrap}
+.dib-target-trigger[aria-expanded="true"]{border-color:var(--dsw-alias-state-business-primary)}
+.dib-target-trigger.is-other{border-color:var(--dsw-alias-state-business-primary);background:var(--dsw-alias-state-business-tertiary);color:var(--dsw-alias-label-primary)}
+.dib-target-trigger:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:1px}
+.dib-target-trigger:disabled{opacity:.55;cursor:default}
+.dib-target-chevron{display:inline-grid;place-items:center;flex:none;color:var(--dsw-alias-label-tertiary);transition:transform 140ms ease}
+.dib-target-trigger[aria-expanded="true"] .dib-target-chevron{transform:rotate(180deg)}
+.dib-target-menu{position:absolute;top:38px;right:10px;left:10px;z-index:20;padding:6px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);box-shadow:0 4px 12px var(--dsw-alias-bg-mask-2);font:inherit;font-size:11.5px;font-weight:400;line-height:16px}
+.dib-target-search{display:flex;align-items:center;gap:6px;height:28px;padding:0 5px 0 7px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-bg-layer-1);transition:border-color 120ms ease}
+.dib-target-search:focus-within{border-color:var(--dsw-alias-state-business-primary)}
+.dib-target-search-icon{display:inline-grid;place-items:center;flex:none;color:var(--dsw-alias-label-tertiary)}
+.dib-target-input{-webkit-appearance:none;appearance:none;flex:1 1 auto;min-width:0;height:26px;margin:0;padding:0;border:0;outline:0;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:11.5px;font-weight:400;line-height:18px}
+.dib-target-input::placeholder{color:var(--dsw-alias-label-tertiary);opacity:1}
+.dib-target-clear{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;padding:0;border:0;border-radius:var(--dsw-radius-xs);background:transparent;color:var(--dsw-alias-label-tertiary);cursor:pointer}
+.dib-target-clear:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:1px}
+.dib-target-results{display:flex;flex-direction:column;gap:1px;max-height:214px;margin-top:5px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.dib-target-option{display:flex;align-items:center;gap:7px;min-width:0;padding:5px 6px;border-radius:var(--dsw-radius-sm);color:var(--dsw-alias-label-primary);cursor:pointer}
+.dib-target-option.is-active{background:var(--dsw-alias-interactive-bg-hover)}
+.dib-target-option-text{display:flex;flex:1 1 auto;flex-direction:column;gap:1px;min-width:0}
+.dib-target-option-line{display:flex;align-items:center;gap:5px;min-width:0}
+.dib-target-option-name{overflow:hidden;min-width:0;font-size:11.5px;font-weight:500;line-height:16px;text-overflow:ellipsis;white-space:nowrap}
+.dib-target-option[aria-selected="true"] .dib-target-option-name{font-weight:600}
+.dib-target-current{flex:none;padding:0 5px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:999px;color:var(--dsw-alias-label-tertiary);font-size:9.5px;font-weight:500;line-height:14px}
+.dib-target-option-path{overflow:hidden;color:var(--dsw-alias-label-tertiary);font-size:10px;line-height:14px;text-overflow:ellipsis;white-space:nowrap}
+.dib-target-option-check{display:inline-grid;place-items:center;flex:none;color:var(--dsw-alias-state-business-primary)}
+.dib-target-empty{padding:12px 6px;color:var(--dsw-alias-label-tertiary);font-size:11.5px;line-height:18px;text-align:center}
+.dib-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.dib-textarea{display:block;width:100%;min-width:0;margin:0;padding:0;border:0;outline:0;resize:none;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;line-height:20px;caret-color:var(--dsw-alias-brand-primary)}
+.dib-textarea::placeholder{color:var(--dsw-alias-label-tertiary);opacity:1}
+.dib-composer-foot{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:7px}
+.dib-hint{flex:1 1 120px;min-width:0;color:var(--dsw-alias-label-tertiary);font-size:10.5px;line-height:16px}
+.dib-add-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:none;height:28px;margin-left:auto;padding:0 10px 0 8px;border:1px solid transparent;border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-on-color);font:inherit;font-size:12px;font-weight:500;line-height:18px;white-space:nowrap;cursor:pointer;transition:background-color 120ms ease,opacity 120ms ease}
+.dib-add-btn:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:2px}
+.dib-add-btn:disabled{opacity:.5;cursor:default}
+.dib-add-btn:active:not(:disabled){background:var(--dsw-alias-button-primary-hover)}
+.dib-alert{display:flex;flex:none;align-items:flex-start;gap:8px;margin-top:10px;padding:8px 9px;border:0.5px solid var(--dsw-alias-state-error-primary);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font-size:12px;line-height:18px}
+.dib-alert-icon{display:inline-grid;place-items:center;flex:none;margin-top:1px;color:var(--dsw-alias-state-error-primary)}
+.dib-alert-text{flex:1;min-width:0;overflow-wrap:anywhere}
+.dib-text-btn{flex:none;padding:0;border:0;border-radius:var(--dsw-radius-xs);background:transparent;color:var(--dsw-alias-brand-primary);font:inherit;font-size:12px;font-weight:500;line-height:18px;cursor:pointer}
+.dib-text-btn:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:2px}
+.dib-scroll{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;margin-top:11px;padding:0 2px 26px 0;scrollbar-width:thin}
+.dib-list{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.dib-card{display:flex;align-items:flex-start;gap:8px;min-width:0;padding:9px 7px 8px 9px;border:0.5px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-card-fill);transition:background-color 120ms ease,border-color 120ms ease}
+.dib-card:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:1px}
+.dib-card.is-done{padding-top:6px;padding-bottom:6px;border-color:transparent;background:transparent}
+.dib-check{display:inline-grid;place-items:center;flex:none;width:18px;height:18px;margin:1px 0 0;padding:0;border:1.5px solid var(--dsw-alias-border-l3);border-radius:6px;background:transparent;color:transparent;font:inherit;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease}
+.dib-check:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:2px}
+.dib-check[aria-checked="true"]{border-color:var(--dsw-alias-brand-primary);background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-on-color)}
+.dib-check:disabled{opacity:.55;cursor:default}
+.dib-item-main{display:flex;flex:1 1 auto;flex-direction:column;gap:2px;min-width:0}
+.dib-item-text{color:var(--dsw-alias-label-primary);font-size:13px;line-height:20px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.dib-card.is-done .dib-item-text{color:var(--dsw-alias-label-tertiary);text-decoration:line-through;text-decoration-thickness:1px}
+.dib-item-meta{display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0;color:var(--dsw-alias-label-tertiary);font-size:10.5px;line-height:15px}
+.dib-item-time{white-space:nowrap}
+.dib-copy-status{color:var(--dsw-alias-brand-primary);font-weight:500}
+.dib-copy-status.is-error{color:var(--dsw-alias-state-error-primary)}
+.dib-item-actions{display:flex;flex:none;align-items:center;gap:1px;margin:-1px -2px 0 0}
+.dib-item-actions .dib-icon-btn{width:24px;height:24px}
+.dib-icon-btn.is-copied{color:var(--dsw-alias-brand-primary)}
+.dib-card.is-done .dib-item-actions{opacity:.72}
+.dib-card.is-done .dib-item-actions:hover{opacity:1}
+.dib-danger:focus-visible{color:var(--dsw-alias-state-error-primary)}
+.dib-edit-box{display:flex;flex-direction:column;gap:6px;min-width:0}
+.dib-edit-textarea{display:block;width:100%;min-width:0;margin:0;padding:5px 7px;border:0.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-sm);outline:0;resize:vertical;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;line-height:20px}
+.dib-edit-textarea:focus{border-color:var(--dsw-alias-brand-primary)}
+.dib-edit-foot{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.dib-edit-hint{flex:1 1 100px;min-width:0;color:var(--dsw-alias-label-tertiary);font-size:10.5px;line-height:16px}
+.dib-small-btn{display:inline-flex;align-items:center;justify-content:center;flex:none;height:25px;padding:0 8px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11.5px;font-weight:500;line-height:18px;white-space:nowrap;cursor:pointer}
+.dib-small-btn.primary{border-color:transparent;background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-on-color)}
+.dib-small-btn:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:2px}
+.dib-small-btn:disabled{opacity:.5;cursor:default}
+.dib-done-toggle{display:flex;align-items:center;gap:6px;width:100%;margin-top:10px;padding:7px 4px;border:0;border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-tertiary);font:inherit;font-size:11.5px;font-weight:500;line-height:18px;text-align:left;cursor:pointer}
+.dib-done-toggle:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:2px}
+.dib-done-toggle .dib-chevron{flex:none;transition:transform 160ms ease}
+.dib-done-toggle[aria-expanded="true"] .dib-chevron{transform:rotate(180deg)}
+.dib-done-list{margin-top:7px}
+.dib-groups{display:flex;flex-direction:column;gap:16px}
+.dib-group-head{display:flex;align-items:center;gap:6px;min-width:0;margin-bottom:7px;padding:0 2px;color:var(--dsw-alias-label-secondary);font-size:12px;font-weight:600;line-height:18px}
+.dib-group-folder{display:inline-grid;place-items:center;flex:none;color:var(--dsw-alias-label-tertiary)}
+.dib-group-name{overflow:hidden;min-width:0;text-overflow:ellipsis;white-space:nowrap}
+.dib-group-count{display:inline-grid;place-items:center;flex:none;min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:var(--dsw-alias-button-primary-dimmed);color:var(--dsw-alias-label-secondary);font-size:10px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.dib-group-actions{display:flex;align-items:center;gap:4px;flex:none;min-width:0;margin-left:auto}
+.dib-current-tag{flex:none;padding:1px 6px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:999px;background:var(--dsw-alias-card-tile-fill);color:var(--dsw-alias-label-secondary);font-size:10px;font-weight:500;line-height:16px}
+.dib-group-add{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;margin:-2px -2px -2px 0;padding:0;border:0;border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-tertiary);font:inherit;cursor:pointer;transition:background-color 120ms ease,color 120ms ease}
+.dib-group-add[aria-expanded="true"]{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-state-business-primary)}
+.dib-group-add:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:1px}
+.dib-group-add:disabled{opacity:.45;cursor:default}
+.dib-group-quick{margin-bottom:8px;padding:8px 9px 7px;border:0.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1);transition:border-color 120ms ease}
+.dib-group-quick:focus-within{border-color:var(--dsw-alias-state-business-primary)}
+.dib-quick-textarea{font-size:12.5px;line-height:19px}
+.dib-quick-foot{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:5px}
+.dib-quick-hint{flex:1 1 100px;min-width:0;color:var(--dsw-alias-label-tertiary);font-size:10.5px;line-height:16px}
+.dib-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 12px 20px;text-align:center}
+.dib-empty-art{display:grid;place-items:center;width:48px;height:48px;margin-bottom:4px;border:0.5px solid var(--dsw-alias-border-l1);border-radius:16px;background:var(--dsw-alias-card-tile-fill);color:var(--dsw-alias-brand-primary)}
+.dib-empty.title{font-size:13px;font-weight:600;line-height:20px;color:var(--dsw-alias-label-primary)}
+.dib-empty.body{max-width:270px;color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:19px;overflow-wrap:anywhere}
+.dib-empty .dib-text-btn{margin-top:4px}
+.dib-center{display:flex;flex:1 1 auto;align-items:center;justify-content:center;gap:8px;min-height:120px;padding:24px 8px;color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:18px;text-align:center}
+.dib-center-icon{display:inline-grid;place-items:center;flex:none;color:var(--dsw-alias-label-tertiary)}
+.dib-center-stack{display:flex;flex-direction:column;align-items:center;gap:8px;max-width:270px}
+.dib-center-title{color:var(--dsw-alias-label-primary);font-size:13px;font-weight:600;line-height:20px}
+.dib-undo{position:absolute;right:12px;bottom:12px;left:12px;z-index:4;display:flex;align-items:center;gap:10px;padding:8px 10px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-toast-bg);color:var(--dsw-alias-toast-label);font-size:12px;line-height:18px}
+.dib-undo-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dib-undo-btn{flex:none;padding:1px 4px;border:0;border-radius:var(--dsw-radius-xs);background:transparent;color:var(--dsw-alias-toast-action);font:inherit;font-size:12px;font-weight:600;line-height:18px;cursor:pointer}
+.dib-undo-btn:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:2px}
+@media(hover:hover){
+  .dib-icon-btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+  .dib-icon-btn.dib-danger:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover-danger);color:var(--dsw-alias-state-error-primary)}
+  .dib-target-trigger:hover:not(:disabled){border-color:var(--dsw-alias-border-l3);background:var(--dsw-alias-interactive-bg-hover)}
+  .dib-target-trigger.is-other:hover:not(:disabled){border-color:var(--dsw-alias-state-business-primary);background:var(--dsw-alias-state-business-tertiary)}
+  .dib-target-trigger[aria-expanded="true"]:hover:not(:disabled){border-color:var(--dsw-alias-state-business-primary);background:var(--dsw-alias-bg-layer-2)}
+  .dib-target-trigger.is-other[aria-expanded="true"]:hover:not(:disabled){background:var(--dsw-alias-state-business-tertiary)}
+  .dib-target-clear:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+  .dib-group-add:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+  .dib-group-add[aria-expanded="true"]:hover:not(:disabled){color:var(--dsw-alias-state-business-primary)}
+  .dib-tab:hover:not([aria-selected="true"]){background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+  .dib-add-btn:hover:not(:disabled){background:var(--dsw-alias-button-primary-hover)}
+  .dib-card:hover{border-color:var(--dsw-alias-border-l2);background:var(--dsw-alias-card-fill-hover)}
+  .dib-card.is-done:hover{border-color:transparent;background:var(--dsw-alias-interactive-bg-hover)}
+  .dib-check:hover:not(:disabled):not([aria-checked="true"]){border-color:var(--dsw-alias-brand-primary);background:var(--dsw-alias-interactive-bg-hover)}
+  .dib-small-btn:hover:not(:disabled),.dib-text-btn:hover{background:var(--dsw-alias-interactive-bg-hover)}
+  .dib-small-btn.primary:hover:not(:disabled){background:var(--dsw-alias-button-primary-hover)}
+  .dib-done-toggle:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary)}
+  .dib-undo-btn:hover{text-decoration:underline}
+}
+    @media(prefers-reduced-motion:reduce){
+      .dib-root *{transition:none!important}
+      .dib-spin{animation:none}
+    }
+`
+
+    function normalizeItems(payload) {
+      if (!payload || !Array.isArray(payload.items)) throw new Error('Invalid board response')
+      return payload.items.filter((item) => item !== null && typeof item === 'object' && typeof item.id === 'string' && typeof item.workspaceId === 'string' && typeof item.text === 'string')
+    }
+
+    /**
+     * One shared reactive store for every mounted header button and panel.
+     * Reads are latest-wins against queued mutations; writes run in order and
+     * every successful response replaces the snapshot with the Host's truth.
+     */
+    function createBoardStore() {
+      let snapshot = { phase: 'idle', items: [], saving: false, refreshing: false, error: null }
+      const listeners = new Set()
+      let loadPromise = null
+      let writeTail = Promise.resolve()
+      let revision = 0
+      let pendingOps = 0
+      let lastLoadedAt = 0
+      let started = false
+
+      function emit(patch) {
+        snapshot = Object.assign({}, snapshot, patch)
+        for (const listener of Array.from(listeners)) listener()
+      }
+
+      async function request(method, body) {
+        let response
+        try {
+          response = await fetch(API, {
+            method,
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+            body: body === undefined ? undefined : JSON.stringify(body),
+          })
+        } catch (error) {
+          throw new Error(error && error.message ? error.message : 'Network error')
+        }
+        let payload = null
+        try {
+          payload = await response.json()
+        } catch {
+          throw new Error('HTTP ' + response.status)
+        }
+        if (!response.ok || !payload || payload.ok !== true) {
+          const message = payload && payload.error && typeof payload.error.message === 'string' ? payload.error.message : 'HTTP ' + response.status
+          const error = new Error(message)
+          error.status = response.status
+          throw error
+        }
+        return payload
+      }
+
+      function load(force) {
+        if (loadPromise) return loadPromise
+        if (!force && snapshot.phase === 'ready' && Date.now() - lastLoadedAt < 1500) return Promise.resolve()
+        const startedWithRevision = revision
+        const hadItems = snapshot.items.length > 0
+        emit({
+          phase: hadItems ? snapshot.phase : 'loading',
+          refreshing: true,
+          error: snapshot.error && snapshot.error.kind === 'load' ? null : snapshot.error,
+        })
+        loadPromise = (async () => {
+          try {
+            const payload = await request('GET')
+            const items = normalizeItems(payload)
+            if (revision !== startedWithRevision) {
+              emit({ refreshing: false })
+              return
+            }
+            lastLoadedAt = Date.now()
+            emit({ phase: 'ready', items, refreshing: false, error: null })
+          } catch (error) {
+            if (revision !== startedWithRevision) {
+              emit({ refreshing: false })
+              return
+            }
+            emit({
+              phase: snapshot.items.length > 0 ? 'ready' : 'error',
+              refreshing: false,
+              error: { kind: 'load', message: error instanceof Error ? error.message : 'Load failed' },
+            })
+          } finally {
+            loadPromise = null
+          }
+        })()
+        return loadPromise
+      }
+
+      function refreshIfStale(maxAgeMs) {
+        if (snapshot.phase === 'idle') return load(true)
+        if (Date.now() - lastLoadedAt > maxAgeMs) return load(true)
+        return Promise.resolve()
+      }
+
+      function dispatch(action) {
+        revision += 1
+        pendingOps += 1
+        emit({ saving: true, error: null })
+        const run = async () => {
+          try {
+            const payload = await request('POST', action)
+            const items = normalizeItems(payload)
+            revision += 1
+            lastLoadedAt = Date.now()
+            emit({ phase: 'ready', items, error: null })
+            return { ok: true }
+          } catch (error) {
+            const message = error instanceof Error ? error.message : 'Save failed'
+            emit({ error: { kind: 'save', message } })
+            return { ok: false, error: message }
+          } finally {
+            pendingOps -= 1
+            emit({ saving: pendingOps > 0, error: snapshot.error || null })
+          }
+        }
+        const result = writeTail.then(run, run)
+        writeTail = result.then(() => undefined, () => undefined)
+        return result
+      }
+
+      function subscribe(listener) {
+        listeners.add(listener)
+        if (!started) {
+          started = true
+          load(false)
+        }
+        return () => {
+          listeners.delete(listener)
+        }
+      }
+
+      return {
+        getSnapshot() {
+          return snapshot
+        },
+        subscribe,
+        load,
+        refreshIfStale,
+        dispatch,
+      }
+    }
+
+    const boardStore = createBoardStore()
+
+    function useBoardState() {
+      return useSyncExternalStore(boardStore.subscribe, boardStore.getSnapshot, boardStore.getSnapshot)
+    }
+
+    function useWorkspaceSnapshot(useWorkspaces) {
+      return useWorkspaces((state) => state)
+    }
+
+    function workspacesOf(wsSnapshot) {
+      return wsSnapshot && Array.isArray(wsSnapshot.items) ? wsSnapshot.items : EMPTY_WORKSPACES
+    }
+
+    function workspaceForSession(workspaces, sessionId) {
+      if (typeof sessionId !== 'string') return undefined
+      return workspaces.find((workspace) => Array.isArray(workspace.sessionIds) && workspace.sessionIds.includes(sessionId))
+    }
+
+    function projectDisplayName(workspace) {
+      if (!workspace) return ''
+      const title = typeof workspace.title === 'string' ? workspace.title.trim() : ''
+      if (title) return title
+      const path = typeof workspace.path === 'string' ? workspace.path.trim() : ''
+      if (!path) return ''
+      const withoutTrailing = path.replace(/[\\/]+$/, '')
+      const parts = withoutTrailing.split(/[\\/]/)
+      return parts[parts.length - 1] || withoutTrailing
+    }
+
+    function itemProjectName(item, byId, t) {
+      const workspace = byId.get(item.workspaceId)
+      const current = projectDisplayName(workspace)
+      if (current) return current
+      if (typeof item.workspaceTitle === 'string' && item.workspaceTitle.trim()) return item.workspaceTitle.trim()
+      const fromPath = projectDisplayName({ path: item.workspacePath })
+      return fromPath || t('project.unknown')
+    }
+
+    function countPending(items, workspaceId) {
+      let count = 0
+      for (const item of items) {
+        if (!item.done && item.workspaceId === workspaceId) count += 1
+      }
+      return count
+    }
+
+    function relativeTime(stamp, t, now) {
+      const diff = Math.max(0, now - stamp)
+      if (diff < 60 * 1000) return t('time.justNow')
+      const minutes = Math.floor(diff / (60 * 1000))
+      if (minutes < 60) return fill(t('time.minutesAgo'), { n: minutes })
+      const hours = Math.floor(minutes / 60)
+      if (hours < 24) return fill(t('time.hoursAgo'), { n: hours })
+      const days = Math.floor(hours / 24)
+      if (days < 7) return fill(t('time.daysAgo'), { n: days })
+      try {
+        const date = new Date(stamp)
+        const options = { month: 'short', day: 'numeric' }
+        if (date.getFullYear() !== new Date(now).getFullYear()) options.year = 'numeric'
+        return new Intl.DateTimeFormat(undefined, options).format(date)
+      } catch {
+        return new Date(stamp).toLocaleDateString()
+      }
+    }
+
+    function IdeaItem({ item, t, now, saving, onToggle, onEdit, onDelete }) {
+      const [editing, setEditing] = useState(false)
+      const [value, setValue] = useState(item.text)
+      const editRef = useRef(null)
+      const editButtonRef = useRef(null)
+      const restoreEditFocus = useRef(false)
+      const editComposing = useRef(false)
+      const [copyFeedback, setCopyFeedback] = useState('')
+      const copyTimerRef = useRef(null)
+      const copyRequestRef = useRef(0)
+
+      useEffect(() => () => {
+        copyRequestRef.current += 1
+        if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+      }, [])
+
+      useEffect(() => {
+        if (!editing) {
+          if (restoreEditFocus.current) {
+            restoreEditFocus.current = false
+            if (editButtonRef.current) editButtonRef.current.focus()
+          }
+          return
+        }
+        const element = editRef.current
+        if (element) {
+          element.focus()
+          const end = element.value.length
+          try { element.setSelectionRange(end, end) } catch {}
+        }
+      }, [editing])
+
+      function beginEdit() {
+        if (saving) return
+        setValue(item.text)
+        setEditing(true)
+      }
+
+      function cancelEdit() {
+        if (saving) return
+        restoreEditFocus.current = true
+        setEditing(false)
+        setValue(item.text)
+      }
+
+      async function saveEdit() {
+        if (saving) return
+        const next = value.trim()
+        if (!next) return
+        if (next === item.text) {
+          restoreEditFocus.current = true
+          setEditing(false)
+          return
+        }
+        const ok = await onEdit(item, next)
+        if (ok) {
+          restoreEditFocus.current = true
+          setEditing(false)
+        }
+      }
+
+      function onEditKeyDown(event) {
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          cancelEdit()
+          return
+        }
+        if (event.key !== 'Enter' || event.shiftKey) return
+        if (editComposing.current || (event.nativeEvent && event.nativeEvent.isComposing) || event.keyCode === 229) return
+        event.preventDefault()
+        saveEdit()
+      }
+
+      async function copyIdea() {
+        const request = ++copyRequestRef.current
+        const click = ++latestCopyClick
+        const ok = await copyToClipboard(item.text)
+        if (request !== copyRequestRef.current || click !== latestCopyClick) return
+        if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+        setCopyFeedback(ok ? 'ok' : 'fail')
+        copyTimerRef.current = setTimeout(() => {
+          copyTimerRef.current = null
+          setCopyFeedback('')
+        }, ok ? COPY_FEEDBACK_MS : COPY_FAIL_FEEDBACK_MS)
+      }
+
+      function onItemKeyDown(event) {
+        if (event.defaultPrevented || event.altKey || event.shiftKey) return
+        if (!event.ctrlKey && !event.metaKey) return
+        if (String(event.key).toLowerCase() !== 'c') return
+        const target = event.target
+        if (target && typeof target.closest === 'function' && target.closest('textarea,input,button')) return
+        if (hasSelectedText()) return
+        event.preventDefault()
+        copyIdea()
+      }
+
+      const itemClass = cx('dib-card', item.done && 'is-done')
+      const controlText = itemExcerpt(item.text) || t('item.untitled')
+      const named = (action) => fill(t('item.named'), { action, text: controlText })
+      const doneLabel = named(item.done ? t('item.markUndone') : t('item.markDone'))
+      const copyTitle = copyFeedback === 'ok' ? t('item.copied') : copyFeedback === 'fail' ? t('item.copyFailed') : fill(t('item.copyWithShortcut'), { shortcut: COPY_SHORTCUT })
+      const copyAction = copyFeedback === 'ok' ? t('item.copied') : t('item.copy')
+
+      if (editing) {
+        return h('li', { className: itemClass },
+          h('button', {
+            type: 'button', className: 'dib-check', role: 'checkbox', 'aria-checked': item.done ? 'true' : 'false',
+            'aria-label': doneLabel, title: item.done ? t('item.markUndone') : t('item.markDone'),
+            disabled: saving, onClick: () => onToggle(item),
+          }, item.done ? h(Icon, { name: 'check', size: 12, strokeWidth: 2.6 }) : null),
+          h('div', { className: 'dib-item-main' },
+            h('div', { className: 'dib-edit-box' },
+              h('textarea', {
+                ref: editRef, className: 'dib-edit-textarea', rows: 2, value, maxLength: MAX_TEXT_LENGTH, disabled: saving,
+                'aria-label': named(t('item.editAria')), placeholder: t('item.editPlaceholder'),
+                onChange: (event) => setValue(event.target.value),
+                onKeyDown: onEditKeyDown,
+                onCompositionStart: () => { editComposing.current = true },
+                onCompositionEnd: () => { editComposing.current = false },
+              }),
+              h('div', { className: 'dib-edit-foot' },
+                h('span', { className: 'dib-edit-hint' }, t('item.editHint')),
+                h('button', { type: 'button', className: 'dib-small-btn', disabled: saving, onClick: cancelEdit }, t('item.cancel')),
+                h('button', { type: 'button', className: 'dib-small-btn primary', disabled: saving || !value.trim(), onClick: saveEdit }, t('item.save')),
+              ),
+            ),
+          ),
+        )
+      }
+
+      const stamp = new Date(item.createdAt)
+      return h('li', {
+        className: itemClass, tabIndex: 0, 'aria-keyshortcuts': 'Control+C Meta+C', onKeyDown: onItemKeyDown,
+      },
+        h('button', {
+          type: 'button', className: 'dib-check', role: 'checkbox', 'aria-checked': item.done ? 'true' : 'false',
+          'aria-label': doneLabel, title: item.done ? t('item.markUndone') : t('item.markDone'),
+          disabled: saving, onClick: () => onToggle(item),
+        }, item.done ? h(Icon, { name: 'check', size: 12, strokeWidth: 2.6 }) : null),
+        h('div', { className: 'dib-item-main' },
+          h('div', { className: 'dib-item-text' }, item.text),
+          h('div', { className: 'dib-item-meta' },
+            h('time', { className: 'dib-item-time', dateTime: Number.isFinite(item.createdAt) ? stamp.toISOString() : undefined, title: Number.isFinite(item.createdAt) ? stamp.toLocaleString() : undefined },
+              Number.isFinite(item.createdAt) ? relativeTime(item.createdAt, t, now) : '',
+            ),
+            h('span', { className: cx('dib-copy-status', copyFeedback === 'fail' && 'is-error'), role: 'status', 'aria-live': 'polite' },
+              copyFeedback === 'ok' ? t('item.copySuccess') : copyFeedback === 'fail' ? t('item.copyFailed') : '',
+            ),
+          ),
+        ),
+        h('div', { className: 'dib-item-actions' },
+          h('button', { type: 'button', className: cx('dib-icon-btn', copyFeedback === 'ok' && 'is-copied'), title: copyTitle, 'aria-label': named(copyAction), onClick: copyIdea }, h(Icon, { name: copyFeedback === 'ok' ? 'check' : 'copy', size: 14 })),
+          h('button', { type: 'button', ref: editButtonRef, className: 'dib-icon-btn', title: t('item.edit'), 'aria-label': named(t('item.edit')), disabled: saving, onClick: beginEdit }, h(Icon, { name: 'pencil', size: 14 })),
+          h('button', { type: 'button', className: 'dib-icon-btn dib-danger', title: t('item.delete'), 'aria-label': named(t('item.delete')), disabled: saving, onClick: () => onDelete(item) }, h(Icon, { name: 'trash', size: 14 })),
+        ),
+      )
+    }
+
+    function EmptyState({ icon, title, body, actionLabel, onAction }) {
+      return h('div', { className: 'dib-empty' },
+        h('span', { className: 'dib-empty-art' }, h(Icon, { name: icon, size: 24, strokeWidth: 1.7 })),
+        h('div', { className: 'dib-empty title' }, title),
+        h('div', { className: 'dib-empty body' }, body),
+        actionLabel && onAction ? h('button', { type: 'button', className: 'dib-text-btn', onClick: onAction }, actionLabel) : null,
+      )
+    }
+
+    function ProjectPicker({ choices, value, currentId, label, disabled, t, onSelect }) {
+      const [open, setOpen] = useState(false)
+      const [query, setQuery] = useState('')
+      const [activeIndex, setActiveIndex] = useState(0)
+      const rootRef = useRef(null)
+      const triggerRef = useRef(null)
+      const inputRef = useRef(null)
+      const listRef = useRef(null)
+      const baseId = useId()
+      const resultsId = baseId + '-project-options'
+      const optionId = (index) => baseId + '-project-option-' + index
+      const filtered = useMemo(() => filterProjectChoices(choices, query), [choices, query])
+      const active = filtered.length > 0 ? Math.min(Math.max(activeIndex, 0), filtered.length - 1) : -1
+      const activeChoice = active >= 0 ? filtered[active] : null
+      const selected = choices.find((choice) => choice.id === value)
+      const triggerName = selected ? selected.name : label
+      const isOther = !!currentId && !!selected && selected.id !== currentId
+      const triggerTitle = selected && selected.path ? selected.path : triggerName
+
+      useEffect(() => {
+        if (!open) return undefined
+        const input = inputRef.current
+        if (input) {
+          input.focus()
+          input.select()
+        }
+        return undefined
+      }, [open])
+
+      useEffect(() => {
+        if (!open || typeof document === 'undefined') return undefined
+        function onPointerDown(event) {
+          const root = rootRef.current
+          if (root && !root.contains(event.target)) {
+            setOpen(false)
+            setQuery('')
+            setActiveIndex(0)
+          }
+        }
+        document.addEventListener('pointerdown', onPointerDown, true)
+        return () => document.removeEventListener('pointerdown', onPointerDown, true)
+      }, [open])
+
+      useEffect(() => {
+        if (!disabled || !open) return
+        setOpen(false)
+        setQuery('')
+        setActiveIndex(0)
+      }, [disabled, open])
+
+      useEffect(() => {
+        if (!open) return
+        const node = listRef.current
+        if (!node) return
+        const current = node.querySelector('[data-active="true"]')
+        if (current && typeof current.scrollIntoView === 'function') {
+          current.scrollIntoView({ block: 'nearest' })
+        }
+      }, [open, active, filtered.length])
+
+      function resetMenu() {
+        setQuery('')
+        setActiveIndex(0)
+      }
+
+      function toggleMenu() {
+        if (disabled) return
+        if (open) {
+          setOpen(false)
+          resetMenu()
+          return
+        }
+        const selectedIndex = choices.findIndex((choice) => choice.id === value)
+        setQuery('')
+        setActiveIndex(selectedIndex >= 0 ? selectedIndex : 0)
+        setOpen(true)
+      }
+
+      function closeToTrigger() {
+        setOpen(false)
+        resetMenu()
+        requestAnimationFrame(() => {
+          if (triggerRef.current) triggerRef.current.focus()
+        })
+      }
+
+      function changeQuery(next) {
+        setQuery(next)
+        setActiveIndex(0)
+      }
+
+      function choose(choice) {
+        if (!choice) return
+        setOpen(false)
+        resetMenu()
+        onSelect(choice.id)
+      }
+
+      function clearQuery() {
+        changeQuery('')
+        requestAnimationFrame(() => {
+          if (inputRef.current) inputRef.current.focus()
+        })
+      }
+
+      function onSearchKeyDown(event) {
+        if ((event.nativeEvent && event.nativeEvent.isComposing) || event.keyCode === 229) return
+        const key = event.key
+        if (key === 'ArrowDown' || key === 'ArrowUp' || key === 'Home' || key === 'End') {
+          if (filtered.length === 0) return
+          event.preventDefault()
+          if (key === 'Home') setActiveIndex(0)
+          else if (key === 'End') setActiveIndex(filtered.length - 1)
+          else if (key === 'ArrowDown') setActiveIndex((active + 1) % filtered.length)
+          else setActiveIndex(active <= 0 ? filtered.length - 1 : active - 1)
+          return
+        }
+        if (key === 'Enter' && activeChoice) {
+          event.preventDefault()
+          choose(activeChoice)
+        }
+      }
+
+      function onPickerKeyDown(event) {
+        if (event.key !== 'Escape' || !open) return
+        if ((event.nativeEvent && event.nativeEvent.isComposing) || event.keyCode === 229) return
+        event.preventDefault()
+        event.stopPropagation()
+        closeToTrigger()
+      }
+
+      function onPickerBlur(event) {
+        const next = event.relatedTarget
+        if (next && event.currentTarget.contains(next)) return
+        if (open) {
+          setOpen(false)
+          resetMenu()
+        }
+      }
+
+      return h('div', { className: 'dib-target-picker', ref: rootRef, onBlur: onPickerBlur, onKeyDown: onPickerKeyDown },
+        h('button', {
+          type: 'button', ref: triggerRef, className: cx('dib-target-trigger', isOther && 'is-other'),
+          'aria-haspopup': 'listbox', 'aria-expanded': open ? 'true' : 'false', 'aria-controls': open ? resultsId : undefined,
+          'aria-label': fill(t('capture.targetAria'), { project: triggerName }),
+          title: triggerTitle, disabled,
+          onClick: toggleMenu,
+        },
+          h('span', { className: 'dib-target-trigger-label' }, triggerName),
+          h('span', { className: 'dib-target-chevron', 'aria-hidden': 'true' }, h(Icon, { name: 'chevron', size: 12, strokeWidth: 2 })),
+        ),
+        open ? h('div', { className: 'dib-target-menu' },
+          h('div', { className: 'dib-target-search' },
+            h('span', { className: 'dib-target-search-icon', 'aria-hidden': 'true' }, h(Icon, { name: 'search', size: 13 })),
+            h('input', {
+              ref: inputRef, type: 'text', className: 'dib-target-input', value: query, maxLength: 200,
+              placeholder: t('capture.searchPlaceholder'), 'aria-label': t('capture.searchAria'),
+              role: 'combobox', 'aria-expanded': 'true', 'aria-controls': resultsId, 'aria-autocomplete': 'list',
+              'aria-activedescendant': activeChoice ? optionId(active) : undefined,
+              autoComplete: 'off', spellCheck: false,
+              onChange: (event) => changeQuery(event.target.value), onKeyDown: onSearchKeyDown,
+            }),
+            query ? h('button', {
+              type: 'button', className: 'dib-target-clear', title: t('capture.clearSearch'),
+              'aria-label': t('capture.clearSearch'), onClick: clearQuery,
+            }, h(Icon, { name: 'close', size: 12, strokeWidth: 2 })) : null,
+          ),
+          h('span', { className: 'dib-sr-only', role: 'status', 'aria-live': 'polite' },
+            query ? (filtered.length > 0 ? fill(t('capture.matchCount'), { n: filtered.length }) : t('capture.noMatches')) : '',
+          ),
+          h('div', {
+            className: 'dib-target-results', ref: listRef, role: 'listbox', id: resultsId,
+            'aria-label': t('capture.projectListAria'),
+          },
+            filtered.length === 0
+              ? h('div', { className: 'dib-target-empty' }, t('capture.noMatches'))
+              : filtered.map((choice, index) => {
+                const isActive = index === active
+                const isSelected = choice.id === value
+                return h('div', {
+                  key: choice.id, id: optionId(index), role: 'option', 'aria-selected': isSelected ? 'true' : 'false',
+                  'data-active': isActive ? 'true' : 'false', className: cx('dib-target-option', isActive && 'is-active'),
+                  onMouseEnter: () => setActiveIndex(index),
+                  onMouseDown: (event) => event.preventDefault(),
+                  onClick: () => choose(choice),
+                },
+                  h('span', { className: 'dib-target-option-text' },
+                    h('span', { className: 'dib-target-option-line' },
+                      h('span', { className: 'dib-target-option-name' }, choice.name),
+                      choice.id === currentId ? h('span', { className: 'dib-target-current' }, t('group.current')) : null,
+                    ),
+                    choice.path ? h('span', { className: 'dib-target-option-path' }, choice.path) : null,
+                  ),
+                  isSelected ? h('span', { className: 'dib-target-option-check', 'aria-hidden': 'true' }, h(Icon, { name: 'check', size: 13, strokeWidth: 2.4 })) : null,
+                )
+              }),
+          ),
+        ) : null,
+      )
+    }
+
+    function HeaderButton({ sessionId, t, useWorkspaces }) {
+      const state = useBoardState()
+      const wsSnapshot = useWorkspaceSnapshot(useWorkspaces)
+      const workspace = workspaceForSession(workspacesOf(wsSnapshot), sessionId)
+      const project = projectDisplayName(workspace)
+      const count = workspace ? countPending(state.items, workspace.workspaceId) : 0
+      const aria = project
+        ? fill(t('header.ariaProject'), { project, n: count })
+        : t('header.aria')
+      const title = project
+        ? fill(t('header.tooltipProject'), { project })
+        : t('header.tooltip')
+
+      function openBoard() {
+        try {
+          // Let the sidebar service open (and expand to) our registered page.
+          const opened = sidebarOpen
+          if (opened) opened()
+        } catch (error) {
+          console.error('[dsh-idea-board] could not open the panel', error)
+        }
+      }
+
+      return h(React.Fragment, null,
+        h('style', null, HEADER_CSS),
+        h('button', { type: 'button', className: 'dib-quick-btn', title, 'aria-label': aria, onClick: openBoard },
+          h('span', { className: 'dib-quick-icon' }, h(Icon, { name: 'bulb', size: 15, strokeWidth: 1.9 })),
+          h('span', { className: 'dib-quick-label' }, t('header.button')),
+          count > 0 ? h('span', { className: 'dib-quick-count', 'aria-hidden': 'true' }, count > 99 ? '99+' : String(count)) : null,
+        ),
+      )
+    }
+
+    let sidebarOpen = null
+
+    function BoardTab({ sessionId, t, useWorkspaces }) {
+      const state = useBoardState()
+      const wsSnapshot = useWorkspaceSnapshot(useWorkspaces)
+      const workspaces = workspacesOf(wsSnapshot)
+      const workspace = workspaceForSession(workspaces, sessionId)
+      const workspaceId = workspace ? workspace.workspaceId : ''
+      const projectTitle = projectDisplayName(workspace)
+      const contextPending = !workspace && (!wsSnapshot || wsSnapshot.phase !== 'ready')
+      const [view, setView] = useState('project')
+      const [selectedTargetId, setSelectedTargetId] = useState('')
+      const [drafts, setDrafts] = useState({})
+      const [quickTargetId, setQuickTargetId] = useState('')
+      const [quickDrafts, setQuickDrafts] = useState({})
+      const [showDone, setShowDone] = useState(false)
+      const [undoItem, setUndoItem] = useState(null)
+      const [undoHover, setUndoHover] = useState(false)
+      const [undoFocused, setUndoFocused] = useState(false)
+      const [now, setNow] = useState(() => Date.now())
+      const composerRef = useRef(null)
+      const addButtonRef = useRef(null)
+      const quickInputRef = useRef(null)
+      const quickButtonRefs = useRef({})
+      const panelRef = useRef(null)
+      const undoRef = useRef(null)
+      const projectTabRef = useRef(null)
+      const globalTabRef = useRef(null)
+      const composerComposing = useRef(false)
+      const quickComposing = useRef(false)
+      const addingRef = useRef(false)
+      const [adding, setAdding] = useState(false)
+      const tabsBase = useId()
+      const projectTabId = tabsBase + '-project-tab'
+      const globalTabId = tabsBase + '-global-tab'
+      const boardPanelId = tabsBase + '-panel'
+
+      useEffect(() => {
+        boardStore.refreshIfStale(12000)
+        const timer = setInterval(() => {
+          if (typeof document === 'undefined' || document.visibilityState === 'visible') setNow(Date.now())
+        }, 30000)
+        return () => clearInterval(timer)
+      }, [])
+
+      useEffect(() => {
+        setUndoItem(null)
+        setUndoHover(false)
+        setUndoFocused(false)
+        setSelectedTargetId('')
+        setQuickTargetId('')
+        setQuickDrafts({})
+      }, [workspaceId])
+
+      useEffect(() => {
+        if (!undoItem) return undefined
+        const frame = requestAnimationFrame(() => {
+          if (undoRef.current) undoRef.current.focus()
+        })
+        return () => cancelAnimationFrame(frame)
+      }, [undoItem])
+
+      useEffect(() => {
+        if (!undoItem || undoHover || undoFocused) return undefined
+        const timer = setTimeout(() => setUndoItem(null), UNDO_TIMEOUT_MS)
+        return () => clearTimeout(timer)
+      }, [undoItem, undoHover, undoFocused])
+
+      useEffect(() => {
+        if (!quickTargetId) return undefined
+        const frame = requestAnimationFrame(() => {
+          if (quickInputRef.current) quickInputRef.current.focus()
+        })
+        return () => cancelAnimationFrame(frame)
+      }, [quickTargetId])
+
+      const byId = useMemo(() => new Map(workspaces.map((entry) => [entry.workspaceId, entry])), [workspaces])
+      const projectItems = useMemo(() => workspaceId ? state.items.filter((item) => item.workspaceId === workspaceId) : [], [state.items, workspaceId])
+      const projectPending = useMemo(() => projectItems.filter((item) => !item.done).sort((a, b) => b.createdAt - a.createdAt), [projectItems])
+      const projectDone = useMemo(() => projectItems.filter((item) => item.done).sort((a, b) => (b.completedAt || b.updatedAt) - (a.completedAt || a.updatedAt)), [projectItems])
+      const totalPending = useMemo(() => state.items.filter((item) => !item.done).length, [state.items])
+      const targetWorkspaces = useMemo(() => {
+        const known = new Set(workspaces.map((entry) => entry.workspaceId))
+        const extras = []
+        for (const item of state.items) {
+          if (known.has(item.workspaceId)) continue
+          known.add(item.workspaceId)
+          extras.push({ workspaceId: item.workspaceId, title: item.workspaceTitle || '', path: item.workspacePath || '' })
+        }
+        const list = workspaces.concat(extras)
+        if (workspaceId) {
+          const currentIndex = list.findIndex((entry) => entry.workspaceId === workspaceId)
+          if (currentIndex > 0) list.unshift(list.splice(currentIndex, 1)[0])
+        }
+        return list
+      }, [workspaces, state.items, workspaceId])
+      const targetChoices = useMemo(() => targetWorkspaces.map((entry) => ({
+        id: entry.workspaceId,
+        name: projectDisplayName(entry) || t('project.unknown'),
+        path: typeof entry.path === 'string' ? entry.path : '',
+      })), [targetWorkspaces, t])
+      const groups = useMemo(() => {
+        const map = new Map()
+        for (const item of state.items) {
+          if (item.done) continue
+          let group = map.get(item.workspaceId)
+          if (!group) {
+            group = { workspaceId: item.workspaceId, items: [], latest: 0, first: item }
+            map.set(item.workspaceId, group)
+          }
+          group.items.push(item)
+          group.latest = Math.max(group.latest, item.updatedAt || item.createdAt || 0)
+        }
+        const list = Array.from(map.values())
+        for (const group of list) group.items.sort((a, b) => b.createdAt - a.createdAt)
+        list.sort((a, b) => {
+          const aCurrent = workspaceId && a.workspaceId === workspaceId ? 0 : 1
+          const bCurrent = workspaceId && b.workspaceId === workspaceId ? 0 : 1
+          if (aCurrent !== bCurrent) return aCurrent - bCurrent
+          return b.latest - a.latest
+        })
+        return list
+      }, [state.items, workspaceId])
+
+      useEffect(() => {
+        if (quickTargetId && !groups.some((group) => group.workspaceId === quickTargetId)) {
+          setQuickTargetId('')
+        }
+      }, [groups, quickTargetId])
+
+      const selectedTarget = view === 'global' && selectedTargetId
+        ? targetWorkspaces.find((entry) => entry.workspaceId === selectedTargetId)
+        : undefined
+      const composerTarget = selectedTarget || workspace
+      const composerTargetId = composerTarget ? composerTarget.workspaceId : ''
+      const composerTargetTitle = projectDisplayName(composerTarget) || t('project.unknown')
+      const draftKey = composerTarget ? composerTarget.workspaceId : '__unbound__'
+      const draft = drafts[draftKey] || ''
+
+      useEffect(() => {
+        if (selectedTargetId && !targetWorkspaces.some((entry) => entry.workspaceId === selectedTargetId)) {
+          setSelectedTargetId('')
+        }
+      }, [selectedTargetId, targetWorkspaces])
+
+      function updateDraft(value) {
+        setDrafts((previous) => {
+          if ((previous[draftKey] || '') === value) return previous
+          return Object.assign({}, previous, { [draftKey]: value })
+        })
+      }
+
+      async function createIdea(target, raw) {
+        if (!target || addingRef.current || boardStore.getSnapshot().saving) return false
+        const text = raw.trim()
+        if (!text) return false
+        addingRef.current = true
+        setAdding(true)
+        try {
+          const result = await boardStore.dispatch({
+            type: 'add',
+            workspaceId: target.workspaceId,
+            workspaceTitle: projectDisplayName(target),
+            workspacePath: typeof target.path === 'string' ? target.path : '',
+            text,
+          })
+          if (result.ok) setNow(Date.now())
+          return result.ok
+        } finally {
+          addingRef.current = false
+          setAdding(false)
+        }
+      }
+
+      async function addIdea() {
+        if (!composerTarget || contextPending) return
+        const targetKey = composerTarget.workspaceId
+        const raw = drafts[targetKey] || ''
+        if (!raw.trim()) return
+        const ok = await createIdea(composerTarget, raw)
+        if (!ok) return
+        setDrafts((previous) => {
+          if ((previous[targetKey] || '') !== raw) return previous
+          return Object.assign({}, previous, { [targetKey]: '' })
+        })
+        requestAnimationFrame(() => {
+          const input = composerRef.current
+          if (!input) return
+          const active = typeof document !== 'undefined' ? document.activeElement : null
+          const addButton = addButtonRef.current
+          const focusWasInComposer = !active || active === document.body || active === document.documentElement || active === input || (addButton && addButton.contains(active))
+          if (focusWasInComposer) input.focus()
+        })
+      }
+
+      function selectComposerTarget(workspaceIdToSelect) {
+        setSelectedTargetId(workspaceIdToSelect)
+        requestAnimationFrame(() => {
+          if (composerRef.current) composerRef.current.focus()
+        })
+      }
+
+      function toggleQuickBox(groupWorkspaceId) {
+        if (quickTargetId === groupWorkspaceId) {
+          setQuickTargetId('')
+          requestAnimationFrame(() => {
+            const button = quickButtonRefs.current[groupWorkspaceId]
+            if (button && !button.disabled) button.focus()
+          })
+        } else {
+          setQuickTargetId(groupWorkspaceId)
+        }
+      }
+
+      function closeQuickBox() {
+        const closing = quickTargetId
+        if (!closing) return
+        setQuickTargetId('')
+        requestAnimationFrame(() => {
+          const button = quickButtonRefs.current[closing]
+          if (button && !button.disabled) button.focus()
+        })
+      }
+
+      function updateQuickDraft(groupWorkspaceId, value) {
+        setQuickDrafts((previous) => {
+          if ((previous[groupWorkspaceId] || '') === value) return previous
+          return Object.assign({}, previous, { [groupWorkspaceId]: value })
+        })
+      }
+
+      async function addQuickIdea(groupWorkspaceId) {
+        if (addingRef.current || boardStore.getSnapshot().saving) return
+        const target = targetWorkspaces.find((entry) => entry.workspaceId === groupWorkspaceId)
+        const raw = quickDrafts[groupWorkspaceId] || ''
+        if (!target || !raw.trim()) return
+        const ok = await createIdea(target, raw)
+        if (!ok) return
+        setQuickDrafts((previous) => {
+          if ((previous[groupWorkspaceId] || '') !== raw) return previous
+          return Object.assign({}, previous, { [groupWorkspaceId]: '' })
+        })
+        requestAnimationFrame(() => {
+          const input = quickInputRef.current
+          if (!input) return
+          const active = typeof document !== 'undefined' ? document.activeElement : null
+          const box = typeof input.closest === 'function' ? input.closest('.dib-group-quick') : null
+          const focusWasInQuickBox = !active || active === document.body || active === document.documentElement || (box && box.contains(active))
+          if (focusWasInQuickBox) input.focus()
+        })
+      }
+
+      function onQuickKeyDown(event, groupWorkspaceId) {
+        if (event.key === 'Escape') {
+          if (quickComposing.current || (event.nativeEvent && event.nativeEvent.isComposing) || event.keyCode === 229) return
+          event.preventDefault()
+          event.stopPropagation()
+          closeQuickBox()
+          return
+        }
+        if (event.key !== 'Enter' || event.shiftKey) return
+        if (quickComposing.current || (event.nativeEvent && event.nativeEvent.isComposing) || event.keyCode === 229) return
+        event.preventDefault()
+        addQuickIdea(groupWorkspaceId)
+      }
+
+      function onComposerKeyDown(event) {
+        if (event.key !== 'Enter' || event.shiftKey) return
+        if (composerComposing.current || (event.nativeEvent && event.nativeEvent.isComposing) || event.keyCode === 229) return
+        event.preventDefault()
+        addIdea()
+      }
+
+      async function toggleItem(item) {
+        const result = await boardStore.dispatch({ type: 'setDone', id: item.id, done: !item.done })
+        if (result.ok) {
+          setNow(Date.now())
+          // The toggled row moves between lists (or a project group
+          // disappears in Global); keep keyboard focus inside the board.
+          requestAnimationFrame(() => {
+            const panel = panelRef.current
+            const nextCheck = panel ? panel.querySelector('.dib-card .dib-check') : null
+            if (nextCheck && !nextCheck.disabled) nextCheck.focus()
+            else if (composerRef.current) composerRef.current.focus()
+          })
+        }
+      }
+
+      async function editItem(item, text) {
+        const result = await boardStore.dispatch({ type: 'edit', id: item.id, text })
+        return result.ok
+      }
+
+      async function deleteItem(item) {
+        const result = await boardStore.dispatch({ type: 'remove', id: item.id })
+        if (result.ok) setUndoItem(item)
+      }
+
+      async function undoDelete() {
+        if (!undoItem || boardStore.getSnapshot().saving) return
+        const item = undoItem
+        const result = await boardStore.dispatch({ type: 'restore', item })
+        if (result.ok) {
+          setUndoItem(null)
+          setUndoHover(false)
+          setUndoFocused(false)
+          if (item.done) setShowDone(true)
+          requestAnimationFrame(() => {
+            if (composerRef.current) composerRef.current.focus()
+          })
+        }
+      }
+
+      function changeView(next) {
+        if (next === view) return
+        setView(next)
+        // Every visit to Global starts from the current project again.
+        setSelectedTargetId('')
+        setQuickTargetId('')
+      }
+
+      function onTabKeyDown(event, current) {
+        let next = null
+        if (event.key === 'ArrowRight' || event.key === 'ArrowLeft' || event.key === 'Home' || event.key === 'End') {
+          if (event.key === 'Home') next = 'project'
+          else if (event.key === 'End') next = 'global'
+          else next = current === 'project' ? 'global' : 'project'
+        }
+        if (!next) return
+        event.preventDefault()
+        changeView(next)
+        const targetRef = next === 'project' ? projectTabRef : globalTabRef
+        requestAnimationFrame(() => {
+          if (targetRef.current) targetRef.current.focus()
+        })
+      }
+
+      const busy = state.saving || adding
+      const refreshing = state.refreshing
+      const error = state.error
+      const errorBanner = error && (state.items.length > 0 || error.kind === 'save')
+        ? h('div', { className: 'dib-alert', role: 'alert' },
+          h('span', { className: 'dib-alert-icon' }, h(Icon, { name: 'alert', size: 15 })),
+          h('span', { className: 'dib-alert-text' }, error.kind === 'load' ? t('error.loadBanner') : t('error.save')),
+          error.kind === 'load' ? h('button', { type: 'button', className: 'dib-text-btn', disabled: refreshing || busy, onClick: () => boardStore.load(true) }, t('error.retry')) : null,
+        )
+        : null
+
+      let body
+      if (state.phase === 'idle' || state.phase === 'loading') {
+        body = h('div', { className: 'dib-center', role: 'status' },
+          h('span', { className: 'dib-center-icon dib-spin' }, h(Icon, { name: 'refresh', size: 17 })),
+          h('span', null, t('loading')),
+        )
+      } else if (state.phase === 'error') {
+        body = h('div', { className: 'dib-center' },
+          h('div', { className: 'dib-center-stack' },
+            h('span', { className: 'dib-center-icon' }, h(Icon, { name: 'alert', size: 24 })),
+            h('div', { className: 'dib-center-title' }, t('error.loadTitle')),
+            h('div', null, t('error.loadBody')),
+            h('button', { type: 'button', className: 'dib-text-btn', disabled: refreshing, onClick: () => boardStore.load(true) }, t('error.retry')),
+          ),
+        )
+      } else if (view === 'project') {
+        if (contextPending) {
+          body = h('div', { className: 'dib-center', role: 'status' },
+            h('span', { className: 'dib-center-icon dib-spin' }, h(Icon, { name: 'refresh', size: 17 })),
+            h('span', null, t('loading.context')),
+          )
+        } else if (!workspace) {
+          body = h(EmptyState, {
+            icon: 'folder', title: t('empty.unbound.title'), body: t('empty.unbound.body'),
+            actionLabel: t('empty.unbound.action'), onAction: () => changeView('global'),
+          })
+        } else if (projectPending.length === 0) {
+          if (projectDone.length > 0) {
+            body = h(EmptyState, { icon: 'check', title: t('empty.done.title'), body: t('empty.done.body') })
+          } else {
+            body = h(EmptyState, { icon: 'bulb', title: t('empty.project.title'), body: t('empty.project.body') })
+          }
+        } else {
+          body = h('ul', { className: 'dib-list', 'aria-label': t('item.list.aria') },
+            projectPending.map((item) => h(IdeaItem, {
+              key: item.id, item, t, now, saving: busy,
+              onToggle: toggleItem, onEdit: editItem, onDelete: deleteItem,
+            })),
+          )
+        }
+      } else {
+        if (groups.length === 0) {
+          body = h(EmptyState, { icon: 'bulb', title: t('empty.global.title'), body: t('empty.global.body') })
+        } else {
+          body = h('div', { className: 'dib-groups', role: 'group', 'aria-label': t('group.aria') },
+            groups.map((group, groupIndex) => {
+              const groupWorkspace = byId.get(group.workspaceId)
+              const name = itemProjectName(group.first, byId, t)
+              const isCurrent = workspaceId && group.workspaceId === workspaceId
+              const quickOpen = quickTargetId === group.workspaceId
+              const quickDraft = quickDrafts[group.workspaceId] || ''
+              const quickBoxId = tabsBase + '-quick-' + groupIndex
+              const addTitle = fill(t('group.addTitle'), { project: name })
+              const closeTitle = fill(t('group.closeTitle'), { project: name })
+              return h('section', { key: group.workspaceId, 'aria-label': name },
+                h('div', { className: 'dib-group-head', title: (groupWorkspace && groupWorkspace.path) || group.first.workspacePath || name },
+                  h('span', { className: 'dib-group-folder' }, h(Icon, { name: 'folder', size: 14 })),
+                  h('span', { className: 'dib-group-name' }, name),
+                  h('span', { className: 'dib-group-count' }, String(group.items.length)),
+                  h('div', { className: 'dib-group-actions' },
+                    isCurrent ? h('span', { className: 'dib-current-tag' }, t('group.current')) : null,
+                    h('button', {
+                      type: 'button', className: 'dib-group-add',
+                      ref: (node) => {
+                        if (node) quickButtonRefs.current[group.workspaceId] = node
+                        else delete quickButtonRefs.current[group.workspaceId]
+                      },
+                      'aria-expanded': quickOpen ? 'true' : 'false', 'aria-controls': quickOpen ? quickBoxId : undefined,
+                      'aria-label': quickOpen ? closeTitle : addTitle, title: quickOpen ? closeTitle : addTitle,
+                      disabled: busy, onClick: () => toggleQuickBox(group.workspaceId),
+                    }, h(Icon, { name: quickOpen ? 'close' : 'plus', size: 14, strokeWidth: 2.1 })),
+                  ),
+                ),
+                quickOpen ? h('div', { className: 'dib-group-quick', id: quickBoxId, role: 'group', 'aria-label': addTitle },
+                  h('textarea', {
+                    ref: quickInputRef, className: 'dib-textarea dib-quick-textarea', rows: 2, value: quickDraft, maxLength: MAX_TEXT_LENGTH,
+                    readOnly: adding,
+                    placeholder: fill(t('group.quickPlaceholder'), { project: name }),
+                    'aria-label': fill(t('capture.ariaFor'), { project: name }),
+                    onChange: (event) => updateQuickDraft(group.workspaceId, event.target.value),
+                    onKeyDown: (event) => onQuickKeyDown(event, group.workspaceId),
+                    onCompositionStart: () => { quickComposing.current = true },
+                    onCompositionEnd: () => { quickComposing.current = false },
+                  }),
+                  h('div', { className: 'dib-quick-foot' },
+                    h('span', { className: 'dib-quick-hint' }, t('group.quickHint')),
+                    h('button', {
+                      type: 'button', className: 'dib-small-btn primary', disabled: busy || !quickDraft.trim(),
+                      onClick: () => addQuickIdea(group.workspaceId),
+                    }, t('capture.add')),
+                  ),
+                ) : null,
+                h('ul', { className: 'dib-list', 'aria-label': t('item.list.aria') + ' · ' + name },
+                  group.items.map((item) => h(IdeaItem, {
+                    key: item.id, item, t, now, saving: busy,
+                    onToggle: toggleItem, onEdit: editItem, onDelete: deleteItem,
+                  })),
+                ),
+              )
+            }),
+          )
+        }
+      }
+
+      // The completed section belongs to the current project view only.
+      const doneSection = view === 'project' && workspace && state.phase === 'ready' && projectDone.length > 0
+        ? h(React.Fragment, null,
+          h('button', {
+            type: 'button', className: 'dib-done-toggle', 'aria-expanded': showDone ? 'true' : 'false',
+            title: showDone ? t('completed.hide') : t('completed.show'), onClick: () => setShowDone((open) => !open),
+          },
+            h('span', { className: 'dib-chevron' }, h(Icon, { name: 'chevron', size: 14 })),
+            h('span', null, t('completed.label') + ' ' + projectDone.length),
+          ),
+          showDone ? h('ul', { className: 'dib-list dib-done-list', 'aria-label': t('item.doneList.aria') },
+            projectDone.map((item) => h(IdeaItem, {
+              key: item.id, item, t, now, saving: busy,
+              onToggle: toggleItem, onEdit: editItem, onDelete: deleteItem,
+            })),
+          ) : null,
+        )
+        : null
+
+      const canCompose = !!workspace && !contextPending
+      const composer = canCompose ? h('div', { className: 'dib-composer' },
+        h('div', { className: 'dib-composer-head' },
+          h('span', { className: 'dib-composer-head-icon' }, h(Icon, { name: 'folder', size: 13 })),
+          h('span', { className: 'dib-composer-label' }, t('capture.toProject')),
+          view === 'global' ? h(ProjectPicker, {
+            choices: targetChoices, value: composerTargetId, currentId: workspaceId || '', label: composerTargetTitle,
+            disabled: busy, t, onSelect: selectComposerTarget,
+          }) : h('span', { className: 'dib-composer-project', title: workspace.path || projectTitle }, projectTitle || t('project.unknown')),
+        ),
+        h('textarea', {
+          ref: composerRef, className: 'dib-textarea', rows: 2, value: draft, maxLength: MAX_TEXT_LENGTH,
+          readOnly: adding,
+          placeholder: t('capture.placeholder'), 'aria-label': fill(t('capture.ariaFor'), { project: composerTargetTitle }),
+          onChange: (event) => updateDraft(event.target.value), onKeyDown: onComposerKeyDown,
+          onCompositionStart: () => { composerComposing.current = true },
+          onCompositionEnd: () => { composerComposing.current = false },
+        }),
+        h('div', { className: 'dib-composer-foot' },
+          h('span', { className: 'dib-hint' }, t('capture.hint')),
+          h('button', { type: 'button', ref: addButtonRef, className: 'dib-add-btn', disabled: busy || !draft.trim(), onClick: addIdea },
+            h(Icon, { name: 'plus', size: 14, strokeWidth: 2.1 }),
+            h('span', null, t('capture.add')),
+          ),
+        ),
+      ) : null
+
+      return h('div', { className: 'dib-root' },
+        h('style', null, PANEL_CSS),
+        h('div', { className: 'dib-head' },
+          h('div', { className: 'dib-heading' },
+            h('span', { className: 'dib-logo' }, h(Icon, { name: 'bulb', size: 20, strokeWidth: 1.9 })),
+            h('div', { style: { minWidth: 0 } },
+              h('h2', { className: 'dib-title' }, t('title')),
+              h('div', { className: 'dib-subtitle' }, t('subtitle')),
+            ),
+          ),
+          h('div', { className: 'dib-head-tools' },
+            state.saving ? h('span', { className: 'dib-saving', role: 'status' }, t('saving')) : null,
+            h('button', {
+              type: 'button', className: 'dib-icon-btn', title: t('refresh'), 'aria-label': t('refresh'),
+              disabled: refreshing || state.phase === 'loading',
+              onClick: () => boardStore.load(true),
+            }, h(Icon, { name: 'refresh', size: 15, className: refreshing ? 'dib-spin' : undefined })),
+          ),
+        ),
+        h('div', { className: 'dib-tabs', role: 'tablist', 'aria-label': t('tabs.aria') },
+          h('button', {
+            type: 'button', role: 'tab', id: projectTabId, ref: projectTabRef, className: 'dib-tab',
+            'aria-selected': view === 'project' ? 'true' : 'false', 'aria-controls': boardPanelId,
+            tabIndex: view === 'project' ? 0 : -1,
+            onClick: () => changeView('project'),
+            onKeyDown: (event) => onTabKeyDown(event, 'project'),
+          },
+            h('span', null, t('tabs.project')),
+            h('span', { className: 'dib-count' }, String(workspace ? countPending(state.items, workspaceId) : 0)),
+          ),
+          h('button', {
+            type: 'button', role: 'tab', id: globalTabId, ref: globalTabRef, className: 'dib-tab',
+            'aria-selected': view === 'global' ? 'true' : 'false', 'aria-controls': boardPanelId,
+            tabIndex: view === 'global' ? 0 : -1,
+            onClick: () => changeView('global'),
+            onKeyDown: (event) => onTabKeyDown(event, 'global'),
+          },
+            h('span', null, t('tabs.global')),
+            h('span', { className: 'dib-count' }, String(totalPending)),
+          ),
+        ),
+        composer,
+        errorBanner,
+        h('div', {
+          className: 'dib-scroll', role: 'tabpanel', id: boardPanelId, ref: panelRef, tabIndex: 0,
+          'aria-labelledby': view === 'project' ? projectTabId : globalTabId,
+        },
+          body,
+          doneSection,
+        ),
+        undoItem ? h('div', {
+          className: 'dib-undo', role: 'status', 'aria-live': 'polite',
+          onMouseEnter: () => setUndoHover(true),
+          onMouseLeave: () => setUndoHover(false),
+          onFocusCapture: () => setUndoFocused(true),
+          onBlurCapture: (event) => {
+            const next = event.relatedTarget
+            if (!next || !event.currentTarget.contains(next)) setUndoFocused(false)
+          },
+        },
+          h('span', { className: 'dib-undo-text' }, t('undo.message')),
+          h('button', { type: 'button', ref: undoRef, className: 'dib-undo-btn', disabled: busy, onClick: undoDelete }, t('undo.action')),
+        ) : null,
+      )
+    }
+
+    return {
+      inject: ['slots', 'sidebarRight', 'sidebarRightTabs', 'locale'],
+      apply(ctx) {
+        sidebarOpen = () => ctx.sidebarRight.openTab('idea-board')
+
+        ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'idea-board: dictionaries')
+
+        ctx.effect(() => ctx.sidebarRightTabs.register({
+          id: 'dsh-idea-board.main',
+          kind: 'idea-board',
+          title: () => ctx.locale.bind(NS)('title'),
+          guide: [{
+            id: 'idea-board',
+            order: 60,
+            title: () => ctx.locale.bind(NS)('title'),
+            description: () => ctx.locale.bind(NS)('subtitle'),
+          }],
+        }), 'idea-board: page definition')
+
+        ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({
+          name: 'sidebar.right.pane.tab', key: 'dsh-idea-board.main', locale: NS,
+        }, BoardTab)), 'idea-board: board tab')
+
+        ctx.effect(() => ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
+          name: 'conversation.session.header.utilities', id: 'dsh-idea-board.entry', order: 60, locale: NS,
+        }, HeaderButton)), 'idea-board: header entry')
+      },
+    }
+  },
+})

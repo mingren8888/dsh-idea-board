@@ -1,0 +1,69 @@
+{
+  "name": "dsh-idea-board",
+  "version": "0.3.0",
+  "description": "A lightweight project-scoped idea inbox and todo board for DeepSeek Harness.",
+  "license": "MIT",
+  "author": "MRLi (https://github.com/mingren8888)",
+  "homepage": "https://github.com/mingren8888/dsh-idea-board#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mingren8888/dsh-idea-board.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mingren8888/dsh-idea-board/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "deepseek",
+    "dsh",
+    "dsh-plugin",
+    "todo",
+    "idea",
+    "ideas",
+    "notes",
+    "workspace",
+    "productivity"
+  ],
+  "engines": {
+    "node": ">=22",
+    "dsh": "^0.3.0-rc.3"
+  },
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "prepublishOnly": "npm test"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "assets",
+    "icon.svg",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  }
+}

@@ -1,0 +1,4 @@
+# Mount the project-scoped idea board.
+- insert:
+    - id: dsh-idea-board
+      name: dsh-idea-board

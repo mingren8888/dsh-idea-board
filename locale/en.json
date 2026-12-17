@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Project idea inbox",
+    "description": "Capture project-scoped ideas without leaving the conversation. In a project session, click the lightbulb “Ideas” button in the session header (or pick “Idea inbox” from the right sidebar's add-tab menu), write a thought in the composer, and press Enter. “This project” shows only unfinished ideas for the current project. “All projects” gathers unfinished ideas from every project: search by project name or path to change the “to” target, or click the “+” beside any project to add an idea directly to that project. Focus an idea row and press Ctrl+C (⌘C on macOS) to copy its text. Data stays in a plain JSON file in this machine's DSH state directory and is never sent to a model."
+  }
+}
