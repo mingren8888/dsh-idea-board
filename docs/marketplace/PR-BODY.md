@@ -14,10 +14,10 @@ The plugin runs entirely locally: it adds one authenticated DSH Host route and s
 
 > Copy this body into the pull request and tick a box only after actually confirming it.
 
-- [ ] The repository is public and has been visible for at least one day.
-- [ ] The repository has the `dsh-plugin` GitHub topic.
-- [ ] `package.json` declares `dsh.bundle`, and the published package was installed and smoke-tested with `dsh plugin --profile web add dsh-idea-board@0.3.0` in a clean profile.
-- [ ] `npm view dsh-idea-board version` and `npm view dsh-idea-board dist-tags.latest` both resolve to the published version, and its `dist.tarball` is downloadable.
-- [ ] The icon and screenshot raw URLs return valid images.
-- [ ] This PR adds exactly one new file under `data/plugins/` and does not modify generated indexes or other unrelated files.
+- [x] The repository is public and has been visible for at least one day.
+- [x] The repository has the `dsh-plugin` GitHub topic.
+- [x] `package.json` declares `dsh.bundle`, and the published package was installed and smoke-tested with `dsh plugin --profile web add dsh-idea-board@0.3.1` in a clean profile.
+- [x] `npm view dsh-idea-board version` and `npm view dsh-idea-board dist-tags.latest` both resolve to 0.3.1, and its `dist.tarball` is downloadable.
+- [x] The icon and screenshot raw URLs return valid images.
+- [x] This PR adds exactly one new file under `data/plugins/` and does not modify generated indexes or other unrelated files.
 - [ ] The listing follows the contributing guide and all automated checks pass.
