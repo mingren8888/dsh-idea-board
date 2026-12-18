@@ -72,7 +72,7 @@ function loadClient() {
 
 test('client loads and registers the header button and right-sidebar board tab', () => {
   const { definition, plugin, registrations, ctx } = loadClient()
-  assert.equal(definition.id, '@local/dsh-idea-board')
+  assert.equal(definition.id, 'dsh-idea-board')
   assert.deepEqual(Array.from(plugin.inject), ['slots', 'sidebarRight', 'sidebarRightTabs', 'locale'])
   plugin.apply(ctx)
   assert.deepEqual(registrations.tabs.map((tab) => [tab.id, tab.kind]),
