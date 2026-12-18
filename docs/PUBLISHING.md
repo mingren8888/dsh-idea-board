@@ -29,7 +29,7 @@
 2. 在本目录初始化并推送（在 PowerShell 中执行）：
 
    ```powershell
-   cd I:\3-DSH\0-dshsshplugin
+   cd I:\3-DSH\0-dsh-idea-board
    npm test
    git init -b main
    git add .
@@ -110,7 +110,7 @@ git clone https://github.com/<你的 GitHub 账号>/awesome-dsh-plugin.git
 cd awesome-dsh-plugin
 git checkout -b add-dsh-idea-board
 New-Item -ItemType Directory -Force data/plugins | Out-Null
-Copy-Item I:\3-DSH\0-dshsshplugin\docs\marketplace\mingren8888__dsh-idea-board.yml data\plugins\
+Copy-Item I:\3-DSH\0-dsh-idea-board\docs\marketplace\mingren8888__dsh-idea-board.yml data\plugins\
 npm ci
 node scripts/generate-readme.mjs
 git status --short
