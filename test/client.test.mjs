@@ -111,6 +111,12 @@ test('both client dictionaries are complete and keep formatting placeholders ali
   for (const key of ['group.addTitle', 'group.closeTitle', 'group.quickPlaceholder']) {
     assert.equal(zh[key].includes('{project}'), true, `${key} includes the project`)
   }
+  for (const [key, value] of Object.entries(zh)) {
+    if (key.startsWith('reminder.')) assert.equal(value.includes('提醒'), false, `${key} uses the 定时发送 wording`)
+  }
+  assert.equal(zh['reminder.action'], '定时发送')
+  assert.equal(zh['reminder.title'], '定时发送')
+  assert.equal(zh['reminder.submit'], '定时发送')
 })
 
 test('project search matches name or path, ignores case and width, and ranks name matches first', () => {

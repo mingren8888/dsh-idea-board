@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 — 2026-12-22
+
+- **定时发送**：每条未完成灵感的时钟按钮打开「定时发送」编辑器，选好时间后把待办发送到它所属项目的已有会话，或到点后在该项目新建会话再发送；已设置的定时发送可改时间、换目标或取消。灵感被完成或删除时自动取消。发送任务托付给 DSH 的 `schedule` 服务，因此在「自动化任务」中也能看到；消息标题以「定时发送 · 」开头。
+- 新增 `lib/reminders.js` 桥接 DSH 的 `schedule` 服务：校验时间、工作区与会话目标，维护定时发送状态，并在编辑灵感正文时同步任务标题与提示词。`sessionQuery` / `workspaceRegistry` 不可用时优雅降级（时钟按钮置灰）。
+- 新增 `GET /api/dsh-idea-board/sessions?workspaceId=…` 为编辑器提供该项目的可选会话列表；`lib/store.js` 的记录新增 `reminder` 字段（保存时校验、删除后可恢复）。
+- 新增 `test/reminders.test.mjs`，全部 20 个测试通过；README 与界面文案同步更新。
+
 ## 0.3.1 — 2026-12-18
 
 - 修复客户端入口加载失败：`client.js` 中 `window.__ModuleLoader__.load({ id })` 的模块 id 改为与包名一致的 `dsh-idea-board`（原为 `@local/dsh-idea-board`）。DSH 0.3.0-rc.4 的 client-modules 按包名校验模块是否已注册，id 不一致时浏览器端入口不会加载，标题栏「灵感」按钮和右侧「灵感待办」页签因此不出现。同步更新对应测试断言。

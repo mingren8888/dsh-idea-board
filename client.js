@@ -96,6 +96,34 @@ window.__ModuleLoader__.load({
       'header.ariaProject': '打开灵感待办：{project}，{n} 条待办',
       'header.tooltip': '打开灵感待办',
       'header.tooltipProject': '打开灵感待办 · {project}',
+      'reminder.action': '定时发送',
+      'reminder.edit': '修改定时发送',
+      'reminder.title': '定时发送',
+      'reminder.timeLabel': '发送时间',
+      'reminder.targetLabel': '发送到',
+      'reminder.targetNew': '新会话',
+      'reminder.targetNewHint': '到时间后，会在这个项目里新建一个会话并发送这条待办。',
+      'reminder.targetSession': '已有会话',
+      'reminder.sessionSelectLabel': '选择要发送到的会话',
+      'reminder.sessionLoading': '正在读取会话…',
+      'reminder.sessionEmpty': '这个项目还没有可选的会话，先发送到新会话吧。',
+      'reminder.sessionLoadFailed': '没能读取这个项目的会话。',
+      'reminder.untitledSession': '未命名会话',
+      'reminder.submit': '定时发送',
+      'reminder.remove': '取消定时发送',
+      'reminder.sent': '已发送',
+      'reminder.ended': '已结束',
+      'reminder.missing': '定时发送已失效',
+      'reminder.paused': '已暂停',
+      'reminder.errorTime': '请选择一个有效的发送时间。',
+      'reminder.errorPast': '发送时间需要晚于现在。',
+      'reminder.errorDone': '已完成的灵感不能再定时发送。',
+      'reminder.errorWorkspace': '找不到这条灵感所属的项目。',
+      'reminder.errorTarget': '请选择一个要发送到的会话。',
+      'reminder.errorConflict': '定时发送在别处被修改了，请刷新后重试。',
+      'reminder.errorGeneric': '没能设置这次定时发送，请稍后重试。',
+      'reminder.unavailable': '当前 DSH 没有提供定时任务服务。',
+      'reminder.sendToSession': '会话「{title}」',
     }
 
     const en = {
@@ -173,6 +201,34 @@ window.__ModuleLoader__.load({
       'header.ariaProject': 'Open Idea inbox: {project}, {n} open',
       'header.tooltip': 'Open Idea inbox',
       'header.tooltipProject': 'Open Idea inbox · {project}',
+      'reminder.action': 'Scheduled send',
+      'reminder.edit': 'Edit scheduled send',
+      'reminder.title': 'Scheduled send',
+      'reminder.timeLabel': 'Send at',
+      'reminder.targetLabel': 'Send to',
+      'reminder.targetNew': 'New session',
+      'reminder.targetNewHint': 'At that time a new session is created in this project and receives this idea.',
+      'reminder.targetSession': 'Existing session',
+      'reminder.sessionSelectLabel': 'Choose a session to send to',
+      'reminder.sessionLoading': 'Loading sessions…',
+      'reminder.sessionEmpty': 'This project has no sessions yet — send to a new session instead.',
+      'reminder.sessionLoadFailed': 'Could not load sessions for this project.',
+      'reminder.untitledSession': 'Untitled session',
+      'reminder.submit': 'Schedule send',
+      'reminder.remove': 'Cancel scheduled send',
+      'reminder.sent': 'Sent',
+      'reminder.ended': 'Ended',
+      'reminder.missing': 'Scheduled send expired',
+      'reminder.paused': 'Paused',
+      'reminder.errorTime': 'Choose a valid send time.',
+      'reminder.errorPast': 'The send time needs to be in the future.',
+      'reminder.errorDone': 'Completed ideas cannot be scheduled.',
+      'reminder.errorWorkspace': 'The project for this idea could not be found.',
+      'reminder.errorTarget': 'Choose a session to send to.',
+      'reminder.errorConflict': 'The scheduled send was changed elsewhere. Refresh and try again.',
+      'reminder.errorGeneric': 'Could not schedule this send. Please try again.',
+      'reminder.unavailable': 'This DSH Host does not provide scheduled tasks.',
+      'reminder.sendToSession': 'Session “{title}”',
     }
 
     function cx() {
@@ -347,6 +403,12 @@ window.__ModuleLoader__.load({
           h('circle', { cx: 12, cy: 16.2, r: 0.9, fill: 'currentColor', stroke: 'none' }),
         )
       }
+      if (name === 'clock') {
+        return h('svg', base,
+          h('circle', { cx: 12, cy: 12, r: 8.6 }),
+          h('path', { d: 'M12 7.4v5l3.1 1.9' }),
+        )
+      }
       return null
     }
 
@@ -513,6 +575,27 @@ window.__ModuleLoader__.load({
   .dib-done-toggle:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary)}
   .dib-undo-btn:hover{text-decoration:underline}
 }
+.dib-reminder{display:flex;align-items:flex-start;flex-wrap:wrap;gap:4px 6px;margin-top:5px;color:var(--dsw-alias-label-secondary);font-size:11px;line-height:16px}
+.dib-reminder-icon{display:inline-grid;place-items:center;flex:none;color:var(--dsw-alias-state-warn-primary)}
+.dib-reminder-main{display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px;flex:1 1 120px;min-width:0}
+.dib-reminder-when{font-variant-numeric:tabular-nums;white-space:nowrap}
+.dib-reminder-target{overflow:hidden;max-width:100%;color:var(--dsw-alias-label-tertiary);text-overflow:ellipsis;white-space:nowrap}
+.dib-reminder-state{flex:none;padding:0 5px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:999px;color:var(--dsw-alias-label-tertiary);font-size:10px;line-height:15px}
+.dib-reminder.is-ended,.dib-reminder.is-missing{opacity:.75}
+.dib-reminder-actions{display:flex;align-items:center;gap:2px;flex:none;margin-left:auto}
+.dib-reminder-actions .dib-text-btn{font-size:11px;line-height:16px}
+.dib-reminder-editor{display:flex;flex-direction:column;gap:7px;margin-top:8px;padding:9px;border:0.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1)}
+.dib-reminder-editor-title{color:var(--dsw-alias-label-primary);font-size:12px;font-weight:600;line-height:18px}
+.dib-reminder-field{display:flex;flex-direction:column;gap:3px;min-width:0}
+.dib-reminder-field-label{color:var(--dsw-alias-label-secondary);font-size:11px;line-height:16px}
+.dib-reminder-input,.dib-reminder-select{box-sizing:border-box;width:100%;min-width:0;height:28px;padding:0 6px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:18px}
+.dib-reminder-input:focus-visible,.dib-reminder-select:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:1px}
+.dib-reminder-targets{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px}
+.dib-reminder-radio{display:inline-flex;align-items:center;gap:4px;color:var(--dsw-alias-label-secondary);font-size:11.5px;line-height:18px;cursor:pointer}
+.dib-reminder-radio input{margin:0;accent-color:var(--dsw-alias-brand-primary)}
+.dib-reminder-hint{margin:0;color:var(--dsw-alias-label-tertiary);font-size:10.5px;line-height:16px}
+.dib-reminder-error{color:var(--dsw-alias-state-error-primary);font-size:11px;line-height:16px}
+.dib-reminder-editor-foot{display:flex;align-items:center;justify-content:flex-end;gap:6px}
     @media(prefers-reduced-motion:reduce){
       .dib-root *{transition:none!important}
       .dib-spin{animation:none}
@@ -521,7 +604,12 @@ window.__ModuleLoader__.load({
 
     function normalizeItems(payload) {
       if (!payload || !Array.isArray(payload.items)) throw new Error('Invalid board response')
-      return payload.items.filter((item) => item !== null && typeof item === 'object' && typeof item.id === 'string' && typeof item.workspaceId === 'string' && typeof item.text === 'string')
+      return payload.items
+        .filter((item) => item !== null && typeof item === 'object' && typeof item.id === 'string' && typeof item.workspaceId === 'string' && typeof item.text === 'string')
+        .map((item) => ({
+          ...item,
+          reminder: item.reminder && typeof item.reminder === 'object' && !Array.isArray(item.reminder) ? item.reminder : null,
+        }))
     }
 
     /**
@@ -530,7 +618,7 @@ window.__ModuleLoader__.load({
      * every successful response replaces the snapshot with the Host's truth.
      */
     function createBoardStore() {
-      let snapshot = { phase: 'idle', items: [], saving: false, refreshing: false, error: null }
+      let snapshot = { phase: 'idle', items: [], scheduleAvailable: false, saving: false, refreshing: false, error: null }
       const listeners = new Set()
       let loadPromise = null
       let writeTail = Promise.resolve()
@@ -567,6 +655,7 @@ window.__ModuleLoader__.load({
           const message = payload && payload.error && typeof payload.error.message === 'string' ? payload.error.message : 'HTTP ' + response.status
           const error = new Error(message)
           error.status = response.status
+          error.code = payload && payload.error && typeof payload.error.code === 'string' ? payload.error.code : ''
           throw error
         }
         return payload
@@ -591,7 +680,7 @@ window.__ModuleLoader__.load({
               return
             }
             lastLoadedAt = Date.now()
-            emit({ phase: 'ready', items, refreshing: false, error: null })
+            emit({ phase: 'ready', items, scheduleAvailable: payload.scheduleAvailable === true, refreshing: false, error: null })
           } catch (error) {
             if (revision !== startedWithRevision) {
               emit({ refreshing: false })
@@ -625,12 +714,12 @@ window.__ModuleLoader__.load({
             const items = normalizeItems(payload)
             revision += 1
             lastLoadedAt = Date.now()
-            emit({ phase: 'ready', items, error: null })
+            emit({ phase: 'ready', items, scheduleAvailable: payload.scheduleAvailable === true, error: null })
             return { ok: true }
           } catch (error) {
             const message = error instanceof Error ? error.message : 'Save failed'
             emit({ error: { kind: 'save', message } })
-            return { ok: false, error: message }
+            return { ok: false, error: message, code: error && typeof error.code === 'string' ? error.code : '' }
           } finally {
             pendingOps -= 1
             emit({ saving: pendingOps > 0, error: snapshot.error || null })
@@ -729,7 +818,183 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function IdeaItem({ item, t, now, saving, onToggle, onEdit, onDelete }) {
+    function pad2(value) {
+      return String(value).padStart(2, '0')
+    }
+
+    function toLocalDateTimeInput(stamp) {
+      const date = new Date(stamp)
+      return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate()) + 'T' + pad2(date.getHours()) + ':' + pad2(date.getMinutes())
+    }
+
+    function formatReminderWhen(stamp, t, now) {
+      const ms = Date.parse(stamp)
+      if (!Number.isFinite(ms)) return ''
+      try {
+        const date = new Date(ms)
+        const options = { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }
+        if (date.getFullYear() !== new Date(now).getFullYear()) options.year = 'numeric'
+        return new Intl.DateTimeFormat(undefined, options).format(date)
+      } catch {
+        return new Date(ms).toLocaleString()
+      }
+    }
+
+    function reminderErrorText(code, t) {
+      if (code === 'INVALID_TIME') return t('reminder.errorTime')
+      if (code === 'IDEA_DONE') return t('reminder.errorDone')
+      if (code === 'WORKSPACE_NOT_FOUND') return t('reminder.errorWorkspace')
+      if (code === 'INVALID_TARGET') return t('reminder.errorTarget')
+      if (code === 'SCHEDULE_CONFLICT') return t('reminder.errorConflict')
+      if (code === 'SCHEDULE_UNAVAILABLE') return t('reminder.unavailable')
+      return t('reminder.errorGeneric')
+    }
+
+    function ReminderEditor({ item, t, saving, onClose, onSchedule, onUnschedule, currentSessionId }) {
+      const existing = item.reminder || null
+      const [targetKind, setTargetKind] = useState(existing && existing.targetKind === 'session' ? 'session' : 'new')
+      const [sessionId, setSessionId] = useState(existing && existing.sessionId ? existing.sessionId : '')
+      const [at, setAt] = useState(() => {
+        const ms = existing && existing.at ? Date.parse(existing.at) : NaN
+        return toLocalDateTimeInput(Number.isFinite(ms) && ms > Date.now() ? ms : Date.now() + 60 * 60 * 1000)
+      })
+      const [sessions, setSessions] = useState([])
+      const [sessionsPhase, setSessionsPhase] = useState('idle')
+      const [error, setError] = useState('')
+      const [busy, setBusy] = useState(false)
+      const inputRef = useRef(null)
+      const radioName = useId()
+
+      useEffect(() => {
+        if (inputRef.current) inputRef.current.focus()
+      }, [])
+
+      useEffect(() => {
+        if (targetKind !== 'session') return undefined
+        let cancelled = false
+        setSessionsPhase('loading')
+        fetch(API + '/sessions?workspaceId=' + encodeURIComponent(item.workspaceId), { credentials: 'same-origin', cache: 'no-store' })
+          .then(async (response) => {
+            const payload = await response.json().catch(() => null)
+            if (!response.ok || !payload || payload.ok !== true) throw new Error('Sessions unavailable')
+            return Array.isArray(payload.sessions) ? payload.sessions : []
+          })
+          .then((list) => {
+            if (cancelled) return
+            setSessions(list.filter((entry) => entry && typeof entry.sessionId === 'string'))
+            setSessionsPhase('ready')
+          })
+          .catch(() => {
+            if (cancelled) return
+            setSessionsPhase('error')
+          })
+        return () => { cancelled = true }
+      }, [targetKind, item.workspaceId])
+
+      const options = sessions.slice()
+      if (sessionId && !options.some((entry) => entry.sessionId === sessionId)) {
+        options.unshift({ sessionId, title: existing && existing.sessionId === sessionId && existing.sessionTitle ? existing.sessionTitle : '' })
+      }
+
+      useEffect(() => {
+        if (targetKind !== 'session' || sessionsPhase !== 'ready') return
+        if (sessionId && options.some((entry) => entry.sessionId === sessionId)) return
+        const preferred = currentSessionId && options.some((entry) => entry.sessionId === currentSessionId)
+          ? currentSessionId
+          : (options.length > 0 ? options[0].sessionId : '')
+        if (preferred && preferred !== sessionId) setSessionId(preferred)
+      }, [targetKind, sessionsPhase, sessions, sessionId, currentSessionId])
+
+      async function submit() {
+        if (busy || saving) return
+        const atMs = at ? new Date(at).getTime() : NaN
+        if (!Number.isFinite(atMs)) {
+          setError(t('reminder.errorTime'))
+          return
+        }
+        if (atMs <= Date.now()) {
+          setError(t('reminder.errorPast'))
+          return
+        }
+        if (targetKind === 'session' && !sessionId) {
+          setError(t('reminder.errorTarget'))
+          return
+        }
+        setBusy(true)
+        setError('')
+        try {
+          const selected = options.find((entry) => entry.sessionId === sessionId)
+          const result = await onSchedule(item, {
+            at: new Date(atMs).toISOString(),
+            targetKind: targetKind === 'session' ? 'session' : 'new',
+            sessionId: targetKind === 'session' ? sessionId : '',
+            sessionTitle: targetKind === 'session' && selected && typeof selected.title === 'string' ? selected.title : '',
+          })
+          if (result && result.ok) onClose()
+          else setError(reminderErrorText(result && result.code, t))
+        } finally {
+          setBusy(false)
+        }
+      }
+
+      async function remove() {
+        if (busy || saving) return
+        setBusy(true)
+        setError('')
+        try {
+          const result = await onUnschedule(item)
+          if (result && result.ok) onClose()
+          else setError(reminderErrorText(result && result.code, t))
+        } finally {
+          setBusy(false)
+        }
+      }
+
+      const disabled = busy || saving
+      return h('div', { className: 'dib-reminder-editor', role: 'group', 'aria-label': t('reminder.title') },
+        h('div', { className: 'dib-reminder-editor-title' }, existing ? t('reminder.edit') : t('reminder.action')),
+        h('label', { className: 'dib-reminder-field' },
+          h('span', { className: 'dib-reminder-field-label' }, t('reminder.timeLabel')),
+          h('input', {
+            ref: inputRef, type: 'datetime-local', className: 'dib-reminder-input', value: at, disabled, required: true, step: 60,
+            onChange: (event) => { setAt(event.target.value); setError('') },
+          }),
+        ),
+        h('div', { className: 'dib-reminder-field' },
+          h('span', { className: 'dib-reminder-field-label' }, t('reminder.targetLabel')),
+          h('div', { className: 'dib-reminder-targets', role: 'radiogroup', 'aria-label': t('reminder.targetLabel') },
+            h('label', { className: 'dib-reminder-radio' },
+              h('input', { type: 'radio', name: radioName, checked: targetKind === 'new', disabled, onChange: () => { setTargetKind('new'); setError('') } }),
+              h('span', null, t('reminder.targetNew')),
+            ),
+            h('label', { className: 'dib-reminder-radio' },
+              h('input', { type: 'radio', name: radioName, checked: targetKind === 'session', disabled, onChange: () => { setTargetKind('session'); setError('') } }),
+              h('span', null, t('reminder.targetSession')),
+            ),
+          ),
+          targetKind === 'new'
+            ? h('p', { className: 'dib-reminder-hint' }, t('reminder.targetNewHint'))
+            : sessionsPhase === 'loading'
+              ? h('p', { className: 'dib-reminder-hint', role: 'status' }, t('reminder.sessionLoading'))
+              : sessionsPhase === 'error'
+                ? h('p', { className: 'dib-reminder-error', role: 'alert' }, t('reminder.sessionLoadFailed'))
+                : options.length === 0
+                  ? h('p', { className: 'dib-reminder-hint' }, t('reminder.sessionEmpty'))
+                  : h('select', {
+                      className: 'dib-reminder-select', 'aria-label': t('reminder.sessionSelectLabel'), value: sessionId, disabled,
+                      onChange: (event) => { setSessionId(event.target.value); setError('') },
+                    }, options.map((entry) => h('option', { key: entry.sessionId, value: entry.sessionId }, (typeof entry.title === 'string' && entry.title.trim()) || t('reminder.untitledSession')))),
+        ),
+        error ? h('div', { className: 'dib-reminder-error', role: 'alert' }, error) : null,
+        h('div', { className: 'dib-reminder-editor-foot' },
+          existing ? h('button', { type: 'button', className: 'dib-text-btn', disabled, onClick: remove }, t('reminder.remove')) : null,
+          h('button', { type: 'button', className: 'dib-text-btn', disabled, onClick: onClose }, t('item.cancel')),
+          h('button', { type: 'button', className: 'dib-small-btn primary', disabled: disabled || !at, onClick: submit }, t('reminder.submit')),
+        ),
+      )
+    }
+
+    function IdeaItem({ item, t, now, saving, scheduleAvailable, currentSessionId, onToggle, onEdit, onDelete, onSchedule, onUnschedule }) {
       const [editing, setEditing] = useState(false)
       const [value, setValue] = useState(item.text)
       const editRef = useRef(null)
@@ -737,6 +1002,7 @@ window.__ModuleLoader__.load({
       const restoreEditFocus = useRef(false)
       const editComposing = useRef(false)
       const [copyFeedback, setCopyFeedback] = useState('')
+      const [reminderOpen, setReminderOpen] = useState(false)
       const copyTimerRef = useRef(null)
       const copyRequestRef = useRef(0)
 
@@ -832,6 +1098,20 @@ window.__ModuleLoader__.load({
       const doneLabel = named(item.done ? t('item.markUndone') : t('item.markDone'))
       const copyTitle = copyFeedback === 'ok' ? t('item.copied') : copyFeedback === 'fail' ? t('item.copyFailed') : fill(t('item.copyWithShortcut'), { shortcut: COPY_SHORTCUT })
       const copyAction = copyFeedback === 'ok' ? t('item.copied') : t('item.copy')
+      const reminder = item.reminder || null
+      const reminderSummary = reminder ? h('div', { className: cx('dib-reminder', reminder.state && 'is-' + reminder.state) },
+        h('span', { className: 'dib-reminder-icon' }, h(Icon, { name: 'clock', size: 13 })),
+        h('div', { className: 'dib-reminder-main' },
+          h('span', { className: 'dib-reminder-when', title: reminder.at || '' }, formatReminderWhen(reminder.at, t, now)),
+          h('span', { className: 'dib-reminder-target' }, reminder.targetKind === 'session'
+            ? fill(t('reminder.sendToSession'), { title: reminder.sessionTitle || t('reminder.untitledSession') })
+            : t('reminder.targetNew')),
+          reminder.state === 'sent' ? h('span', { className: 'dib-reminder-state' }, t('reminder.sent')) : null,
+          reminder.state === 'paused' ? h('span', { className: 'dib-reminder-state' }, t('reminder.paused')) : null,
+          reminder.state === 'ended' ? h('span', { className: 'dib-reminder-state' }, t('reminder.ended')) : null,
+          reminder.state === 'missing' ? h('span', { className: 'dib-reminder-state' }, t('reminder.missing')) : null,
+        ),
+      ) : null
 
       if (editing) {
         return h('li', { className: itemClass },
@@ -879,8 +1159,22 @@ window.__ModuleLoader__.load({
               copyFeedback === 'ok' ? t('item.copySuccess') : copyFeedback === 'fail' ? t('item.copyFailed') : '',
             ),
           ),
+          reminder ? reminderSummary : null,
+          reminderOpen ? h(ReminderEditor, {
+            item, t, saving, currentSessionId,
+            onClose: () => setReminderOpen(false),
+            onSchedule, onUnschedule,
+          }) : null,
         ),
         h('div', { className: 'dib-item-actions' },
+          h('button', {
+            type: 'button', className: 'dib-icon-btn',
+            title: reminder ? t('reminder.edit') : (scheduleAvailable ? t('reminder.action') : t('reminder.unavailable')),
+            'aria-label': named(reminder ? t('reminder.edit') : t('reminder.action')),
+            'aria-expanded': reminderOpen ? 'true' : 'false',
+            disabled: saving || item.done || !scheduleAvailable,
+            onClick: () => setReminderOpen((open) => !open),
+          }, h(Icon, { name: 'clock', size: 14 })),
           h('button', { type: 'button', className: cx('dib-icon-btn', copyFeedback === 'ok' && 'is-copied'), title: copyTitle, 'aria-label': named(copyAction), onClick: copyIdea }, h(Icon, { name: copyFeedback === 'ok' ? 'check' : 'copy', size: 14 })),
           h('button', { type: 'button', ref: editButtonRef, className: 'dib-icon-btn', title: t('item.edit'), 'aria-label': named(t('item.edit')), disabled: saving, onClick: beginEdit }, h(Icon, { name: 'pencil', size: 14 })),
           h('button', { type: 'button', className: 'dib-icon-btn dib-danger', title: t('item.delete'), 'aria-label': named(t('item.delete')), disabled: saving, onClick: () => onDelete(item) }, h(Icon, { name: 'trash', size: 14 })),
@@ -1171,7 +1465,10 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         boardStore.refreshIfStale(12000)
         const timer = setInterval(() => {
-          if (typeof document === 'undefined' || document.visibilityState === 'visible') setNow(Date.now())
+          if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+            setNow(Date.now())
+            if (boardStore.getSnapshot().items.some((item) => item.reminder)) boardStore.refreshIfStale(15000)
+          }
         }, 30000)
         return () => clearInterval(timer)
       }, [])
@@ -1424,6 +1721,18 @@ window.__ModuleLoader__.load({
         return result.ok
       }
 
+      async function scheduleItem(item, payload) {
+        const result = await boardStore.dispatch({ type: 'scheduleIdea', id: item.id, ...payload })
+        if (result.ok) setNow(Date.now())
+        return result
+      }
+
+      async function unscheduleItem(item) {
+        const result = await boardStore.dispatch({ type: 'unscheduleIdea', id: item.id })
+        if (result.ok) setNow(Date.now())
+        return result
+      }
+
       async function deleteItem(item) {
         const result = await boardStore.dispatch({ type: 'remove', id: item.id })
         if (result.ok) setUndoItem(item)
@@ -1514,8 +1823,8 @@ window.__ModuleLoader__.load({
         } else {
           body = h('ul', { className: 'dib-list', 'aria-label': t('item.list.aria') },
             projectPending.map((item) => h(IdeaItem, {
-              key: item.id, item, t, now, saving: busy,
-              onToggle: toggleItem, onEdit: editItem, onDelete: deleteItem,
+              key: item.id, item, t, now, saving: busy, scheduleAvailable: state.scheduleAvailable === true, currentSessionId: sessionId,
+              onToggle: toggleItem, onEdit: editItem, onDelete: deleteItem, onSchedule: scheduleItem, onUnschedule: unscheduleItem,
             })),
           )
         }
@@ -1573,8 +1882,8 @@ window.__ModuleLoader__.load({
                 ) : null,
                 h('ul', { className: 'dib-list', 'aria-label': t('item.list.aria') + ' · ' + name },
                   group.items.map((item) => h(IdeaItem, {
-                    key: item.id, item, t, now, saving: busy,
-                    onToggle: toggleItem, onEdit: editItem, onDelete: deleteItem,
+                    key: item.id, item, t, now, saving: busy, scheduleAvailable: state.scheduleAvailable === true, currentSessionId: sessionId,
+                    onToggle: toggleItem, onEdit: editItem, onDelete: deleteItem, onSchedule: scheduleItem, onUnschedule: unscheduleItem,
                   })),
                 ),
               )
@@ -1595,8 +1904,8 @@ window.__ModuleLoader__.load({
           ),
           showDone ? h('ul', { className: 'dib-list dib-done-list', 'aria-label': t('item.doneList.aria') },
             projectDone.map((item) => h(IdeaItem, {
-              key: item.id, item, t, now, saving: busy,
-              onToggle: toggleItem, onEdit: editItem, onDelete: deleteItem,
+              key: item.id, item, t, now, saving: busy, scheduleAvailable: state.scheduleAvailable === true, currentSessionId: sessionId,
+              onToggle: toggleItem, onEdit: editItem, onDelete: deleteItem, onSchedule: scheduleItem, onUnschedule: unscheduleItem,
             })),
           ) : null,
         )
