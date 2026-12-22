@@ -1,16 +1,16 @@
 # 灵感待办 · dsh-idea-board
 
-> A lightweight, project-scoped idea inbox and todo board for DeepSeek Harness.
+> A lightweight, project-scoped idea inbox and todo board for DeepSeek Harness — with optional scheduled sends.
 
 在对话过程中突然想到一件事？点一下会话标题栏的灯泡 **灵感** 按钮，把它记到当前项目里，然后继续原来的对话。
 
-这是一个本地优先的 DeepSeek Harness 插件：不创建新会话、不打断回复、不替你想下一步。先把念头放下，稍后再决定要不要做。
+这是一个本地优先的 DeepSeek Harness 插件：不打断回复、不替你想下一步。先把念头放下，稍后再决定要不要做；也可以给一条待办定个时间，让它在到点时发送到项目的已有会话，或新建一个会话再交给你。
 
 ![灵感待办：本项目视图](assets/screenshots/01-project-board.png)
 
 > 界面预览说明：截图使用本插件的真实客户端组件，在示例数据下渲染；外层的标题、背景与说明是展示排版，不是 DSH 桌面窗口的完整截屏。实际界面会跟随你的 DSH 主题。
 
-**v0.4.0** · DeepSeek Harness `^0.3.0-rc.3` · MIT · 数据只保存在本机，不访问网络、不调用模型。
+**v0.4.1** · DeepSeek Harness `^0.3.0-rc.3` · MIT · 数据只保存在本机，不访问网络、不调用模型。
 
 ## 界面一览
 
@@ -19,6 +19,12 @@
 | ![本项目视图](assets/screenshots/01-project-board.png) | ![全局视图](assets/screenshots/02-global-overview.png) |
 | **全局内直接添加**：每个项目旁都能点 `+` | **可搜索的项目选择器**：按名称或路径筛选 |
 | ![分组内快速添加](assets/screenshots/03-quick-capture.png) | ![搜索项目](assets/screenshots/04-search-projects.png) |
+
+### 定时发送（v0.4.0 新增）
+
+点未完成灵感右侧的时钟按钮，选一个将来的时间，再选发送到 **已有会话** 还是 **新会话**。到点后，这条待办会被投递到所属项目里的目标会话；已发送的条目会标上「已发送」。
+
+![定时发送：选时间与目标，已有会话或新会话](assets/screenshots/05-scheduled-send.png)
 
 ## 功能
 
@@ -44,7 +50,7 @@
 dsh plugin --profile web add dsh-idea-board
 ```
 
-如果你的 profile 不是 `web`（例如桌面版使用 `desktop`），把 `--profile` 换成实际名称。安装或更新后请按 DSH 提示重启/重载。刚发布的版本如果没被直接选中，可以显式指定版本，例如 `dsh-idea-board@0.3.0`。
+如果你的 profile 不是 `web`（例如桌面版使用 `desktop`），把 `--profile` 换成实际名称。安装或更新后请按 DSH 提示重启/重载。刚发布的版本如果没被直接选中，可以显式指定版本，例如 `dsh-idea-board@0.4.0`。
 
 社区插件市场收录后，也可以在 DSH 的插件市场里搜索 **灵感待办** 或 `dsh-idea-board` 安装。
 
@@ -95,7 +101,7 @@ dsh plugin --profile web add dsh-idea-board
 - `npm test`：使用 Node 内置测试运行器验证存储、HTTP 层、定时发送桥接（创建/更新/删除定时任务、目标会话校验、完成与删除时的取消、已发送状态）、项目搜索逻辑与客户端模块冒烟检查（20 个测试）。
 - `npm pack --dry-run`：检查将要发布的 npm 包内容。
 - Host 入口：`index.js`；存储：`lib/store.js`；认证路由处理：`lib/http.js`；定时发送桥接：`lib/reminders.js`；界面：`client.js`。
-- 本机集成：已安装到 `desktop` profile；Host 路由已注册，Client 的标题栏入口、右侧页签和主体组件均为活动状态。v0.3.0 以真实组件预览图、逻辑测试和静态校验验证界面；桌面端真实点击与重启恢复仍需人工验收，详见 [docs/DESIGN.md](docs/DESIGN.md)。
+- 本机集成：已安装到 `desktop` profile；Host 路由已注册，Client 的标题栏入口、右侧页签和主体组件均为活动状态。v0.4.0 已在真实桌面端完成「定时发送到新会话」的端到端验证，并以真实组件重新渲染全部界面预览图；逻辑测试和静态校验见上。详见 [docs/DESIGN.md](docs/DESIGN.md)。
 - 更多实现说明见 [docs/DESIGN.md](docs/DESIGN.md)，版本记录见 [CHANGELOG.md](CHANGELOG.md)，发布流程见 [docs/PUBLISHING.md](docs/PUBLISHING.md)。
 
 ## 已知边界

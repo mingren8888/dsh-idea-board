@@ -1,7 +1,7 @@
 {
   "name": "dsh-idea-board",
-  "version": "0.4.0",
-  "description": "A lightweight project-scoped idea inbox and todo board for DeepSeek Harness.",
+  "version": "0.4.1",
+  "description": "A lightweight, project-scoped idea inbox and todo board for DeepSeek Harness — with optional scheduled sends.",
   "license": "MIT",
   "author": "MRLi (https://github.com/mingren8888)",
   "homepage": "https://github.com/mingren8888/dsh-idea-board#readme",
