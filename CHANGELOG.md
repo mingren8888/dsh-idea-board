@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2 — 2026-12-27
+
+- 兼容 DeepSeek Harness 0.4.0-rc.1：`engines.dsh` 提升为 `^0.4.0-rc.1`。DSH 0.4 的插件兼容性检查会跳过仍声明 0.3 要求的所有旧版本。
+- 定时发送的「新会话」目标改用工作区 ID：`new_once.create` 从 `{ cwd: workspace.path }` 改为 `{ workspaceId: workspace.id }`。DSH 0.4.0 起 `create.cwd` 不再把新会话归入工作区，Host 的 `Workspace` 接口也移除了 `path`（客户端展示用的 `WorkspaceView.path` 仍保留）。
+- 相关测试夹具同步为 0.4 的 `Workspace` 形态（无 `path`），并断言新会话目标只携带 `workspaceId`。
+
 ## 0.4.1 — 2026-12-22
 
 - 更新宣传与说明：README 首页加入「定时发送」介绍与示例；重制 4 张界面预览图并新增 `assets/screenshots/05-scheduled-send.png`（定时发送编辑器、已有会话选择与已发送状态），`screenshots.json` 收录新图；市场描述补充定时发送。

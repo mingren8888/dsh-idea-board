@@ -10,7 +10,7 @@
 
 > 界面预览说明：截图使用本插件的真实客户端组件，在示例数据下渲染；外层的标题、背景与说明是展示排版，不是 DSH 桌面窗口的完整截屏。实际界面会跟随你的 DSH 主题。
 
-**v0.4.1** · DeepSeek Harness `^0.3.0-rc.3` · MIT · 数据只保存在本机，不访问网络、不调用模型。
+**v0.4.2** · DeepSeek Harness `^0.4.0-rc.1` · MIT · 数据只保存在本机，不访问网络、不调用模型。
 
 ## 界面一览
 
@@ -42,7 +42,7 @@
 
 ## 安装
 
-环境：DeepSeek Harness `^0.3.0-rc.3`（开发与验证环境为 `0.3.0-rc.3`），Node.js 22+。
+环境：DeepSeek Harness `^0.4.0-rc.1`（开发与验证环境为 `0.4.0-rc.1`），Node.js 22+。
 
 从 npm 安装（推荐）：
 
@@ -50,7 +50,7 @@
 dsh plugin --profile web add dsh-idea-board
 ```
 
-如果你的 profile 不是 `web`（例如桌面版使用 `desktop`），把 `--profile` 换成实际名称。安装或更新后请按 DSH 提示重启/重载。刚发布的版本如果没被直接选中，可以显式指定版本，例如 `dsh-idea-board@0.4.0`。
+如果你的 profile 不是 `web`（例如桌面版使用 `desktop`），把 `--profile` 换成实际名称。安装或更新后请按 DSH 提示重启/重载。刚发布的版本如果没被直接选中，可以显式指定版本，例如 `dsh-idea-board@0.4.2`。
 
 社区插件市场收录后，也可以在 DSH 的插件市场里搜索 **灵感待办** 或 `dsh-idea-board` 安装。
 
@@ -101,12 +101,12 @@ dsh plugin --profile web add dsh-idea-board
 - `npm test`：使用 Node 内置测试运行器验证存储、HTTP 层、定时发送桥接（创建/更新/删除定时任务、目标会话校验、完成与删除时的取消、已发送状态）、项目搜索逻辑与客户端模块冒烟检查（20 个测试）。
 - `npm pack --dry-run`：检查将要发布的 npm 包内容。
 - Host 入口：`index.js`；存储：`lib/store.js`；认证路由处理：`lib/http.js`；定时发送桥接：`lib/reminders.js`；界面：`client.js`。
-- 本机集成：已安装到 `desktop` profile；Host 路由已注册，Client 的标题栏入口、右侧页签和主体组件均为活动状态。v0.4.0 已在真实桌面端完成「定时发送到新会话」的端到端验证，并以真实组件重新渲染全部界面预览图；逻辑测试和静态校验见上。详见 [docs/DESIGN.md](docs/DESIGN.md)。
+- 本机集成：已安装到 `desktop` profile；Host 路由已注册，Client 的标题栏入口、右侧页签和主体组件均为活动状态。v0.4.0 已在真实桌面端完成「定时发送到新会话」的端到端验证，并以真实组件重新渲染全部界面预览图；v0.4.2 在 DSH `0.4.0-rc.1` 上重载后再次实测：面板正常加载，「定时发送」到新会话后新会话归属原工作区并在 22:32 成功投递。逻辑测试和静态校验见上。详见 [docs/DESIGN.md](docs/DESIGN.md)。
 - 更多实现说明见 [docs/DESIGN.md](docs/DESIGN.md)，版本记录见 [CHANGELOG.md](CHANGELOG.md)，发布流程见 [docs/PUBLISHING.md](docs/PUBLISHING.md)。
 
 ## 已知边界
 
-- 仅按当前 DSH `0.3.0-rc.3` 的插槽实现，不承诺兼容所有旧版本或未来版本。
+- 仅按当前 DSH `0.4.0-rc.1` 的插槽与接口实现，不承诺兼容更早版本或未来版本。
 - “全局”只汇总**未完成**事项所在的项目；已完成事项只随各自项目显示。
 - 每个想法的正文上限为 2000 个字符；删除撤销窗口为 7 秒。
 - 没有跨设备同步、重复的定时发送（每天/每周）、标签或把灵感导入对话的功能；定时发送依赖 DSH 的 `schedule` 服务，DSH 没运行时不会触发。会话目标只来自该灵感所属工作区，子代理会话不在可选项里。

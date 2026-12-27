@@ -62,8 +62,8 @@ function createFixture(t) {
   const schedule = createFakeSchedule()
   const workspace = {
     id: 'ws-1',
+    defaultEnvironmentId: 'env-1',
     title: 'Idea Board',
-    path: WORKSPACE_PATH,
     sessionIds: ['s-1', 's-2', 's-3'],
     async getSessionHeaders() {
       return [
@@ -134,7 +134,8 @@ test('decorate reports availability and scheduled reminders follow the DSH sched
   const request = schedule.calls.create[0]
   assert.equal(request.timing.kind, 'at')
   assert.equal(request.timing.at, at)
-  assert.deepEqual(request.target, { kind: 'new_once', create: { cwd: WORKSPACE_PATH } })
+  assert.deepEqual(request.target, { kind: 'new_once', create: { workspaceId: 'ws-1' } })
+  assert.equal('cwd' in request.target.create, false)
   assert.match(request.title, /写周报/)
   assert.match(request.title, /^定时发送 · /)
   assert.ok(request.prompt.includes('写周报'))
