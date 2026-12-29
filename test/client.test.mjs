@@ -79,7 +79,7 @@ test('client loads and registers the header button and right-sidebar board tab',
     [['dsh-idea-board.main', 'idea-board']])
   assert.equal(registrations.tabs[0].guide[0].id, 'idea-board')
   assert.deepEqual(registrations.slots.map((slot) => [slot.name, slot.id ?? slot.key]),
-    [['sidebar.right.pane.tab', 'dsh-idea-board.main'], ['conversation.session.header.utilities', 'dsh-idea-board.entry']])
+    [['sidebar.right.pane.tab', 'dsh-idea-board.main'], ['conversation.session.header.utilities', 'dsh-idea-board.entry'], ['conversation.chat.selection-actions', 'dsh-idea-board.selection']])
   assert.ok(registrations.slots.every((slot) => typeof slot.component === 'function'))
 })
 
@@ -142,12 +142,49 @@ test('project search matches name or path, ignores case and width, and ranks nam
 test('idea cards expose a keyboard copy shortcut without stealing native selections or controls', () => {
   const expectSource = (fragment) => assert.ok(source.includes(fragment), `client.js should include ${fragment}`)
   expectSource("tabIndex: 0, 'aria-keyshortcuts': 'Control+C Meta+C', onKeyDown: onItemKeyDown")
-  expectSource('if (event.defaultPrevented || event.altKey || event.shiftKey) return')
+  expectSource('if (event.defaultPrevented) return')
+  expectSource("event.key === 'Enter' || event.key === 'F2'")
+  expectSource("event.key === 'ArrowUp' || event.key === 'ArrowDown'")
+  expectSource("onMoveByOffset(item, event.key === 'ArrowUp' ? -1 : 1)")
+  expectSource('if (event.altKey || event.shiftKey) return')
   expectSource('if (!event.ctrlKey && !event.metaKey) return')
   expectSource("if (String(event.key).toLowerCase() !== 'c') return")
   expectSource("target.closest('textarea,input,button')")
   expectSource('if (hasSelectedText()) return')
   expectSource("fill(t('item.copyWithShortcut'), { shortcut: COPY_SHORTCUT })")
+})
+
+test('idea cards collapse long text, enter edit from the text, and expose drag handles', () => {
+  const expectSource = (fragment) => assert.ok(source.includes(fragment), `client.js should include ${fragment}`)
+  expectSource('const [expanded, setExpanded] = useState(false)')
+  expectSource('const [overflowing, setOverflowing] = useState(false)')
+  expectSource('textRef.current.scrollHeight > textRef.current.clientHeight + 1')
+  expectSource("className: cx('dib-item-text', 'is-editable', !expanded && 'is-collapsed')")
+  expectSource("title: t('item.clickToEdit'), onDoubleClick: onTextDoubleClick")
+  expectSource("t(expanded ? 'item.collapse' : 'item.expand')")
+  expectSource("name: 'grip'")
+  expectSource('draggable: !dragBlocked && !saving')
+  expectSource('onDragStart: (event) => onDragStart(event, item)')
+  assert.match(source, /\.dib-item-text\.is-collapsed\{display:-webkit-box;-webkit-line-clamp:2/)
+  assert.equal(source.includes('ref: editButtonRef'), false)
+  assert.equal(source.includes("name: 'pencil', size: 14"), false)
+})
+
+test('project reorder and cross-project move wire drag handlers with undo', () => {
+  const expectSource = (fragment) => assert.ok(source.includes(fragment), `client.js should include ${fragment}`)
+  for (const name of ['applyReorder', 'moveByOffset', 'beginDrag', 'dragOverCard', 'dragOverList', 'dropOnProject', 'dragOverGroup', 'dropOnGroup', 'undoLastAction']) {
+    expectSource('function ' + name)
+  }
+  expectSource("type: 'reorder', workspaceId: targetWorkspaceId, ids: nextIds")
+  expectSource("type: 'move', id: dragged.id, workspaceId: destination.workspaceId")
+  expectSource('dragBlocked: reminderBlocksMove(item)')
+  expectSource("setUndoEntry({ kind: 'reorder', workspaceId: targetWorkspaceId, ids: previousIds })")
+  expectSource("setUndoEntry({ kind: 'move', item: dragged, from, toName: destinationName })")
+  expectSource('onDragOver: dragOverList, onDrop: dropOnProject')
+  expectSource('onDragOver: (event) => dragOverGroup(event, group.workspaceId)')
+  expectSource('onDrop: (event) => dropOnGroup(event, group.workspaceId)')
+  expectSource("t('undo.reorderMessage')")
+  expectSource("t('undo.moveMessage')")
 })
 
 test('Global view wires a searchable project picker and per-project quick capture', () => {
@@ -161,6 +198,32 @@ test('Global view wires a searchable project picker and per-project quick captur
   expectSource('const quickOpen = quickTargetId === group.workspaceId')
   expectSource('onClick: () => addQuickIdea(group.workspaceId)')
   expectSource('onKeyDown: (event) => onQuickKeyDown(event, group.workspaceId)')
+})
+
+test('session selections capture source provenance and open an optional side chat', () => {
+  const expectSource = (fragment) => assert.ok(source.includes(fragment), `client.js should include ${fragment}`)
+  expectSource("name: 'conversation.chat.selection-actions', id: 'dsh-idea-board.selection', order: 110, locale: NS")
+  // `remote` itself must be in the injected scope, not only `remote:sidechat`:
+  // Cordis refuses `scope.remote` unless the scope declares the base service.
+  expectSource("ctx.inject(['remote', 'remote:sidechat', 'sessions', 'conversation', 'sidebarRight'], (scope) => {")
+  expectSource('const sidechat = useSyncExternalStore(sidechatBridge.subscribe, sidechatBridge.getSnapshot, sidechatBridge.getSnapshot)')
+  expectSource("onChat: sidechat ? chatWithIdea : undefined, chatBusy: chatBusyId === item.id")
+  assert.equal(source.includes("onTextClick"), false, 'single-click editing is gone')
+  expectSource('onPointerDown: (event) => event.preventDefault()')
+  expectSource('const anchor = selectionAnchorFromWindow()')
+  expectSource("closest('[data-chat-node-key]')")
+  expectSource("closest('[data-chat-flow-kind]')")
+  expectSource("closest('[data-chat-turn]')")
+  expectSource('workspaceId: workspace.workspaceId,')
+  assert.match(source, /source: \{\s*sessionId,\s*sessionTitle,/)
+  expectSource('turn: anchor.turn ||')
+  expectSource('messageKey: anchor.messageKey ||')
+  expectSource('messageKind: anchor.messageKind ||')
+  expectSource('if (!eligible || !workspace) return null')
+  expectSource('scope.remote.sidechat.fork({ sessionId: main, titlePrefix: t(\'chat.titlePrefix\') })')
+  expectSource('scope.conversation.input.for(reference.binding.ctx).insertQuote(ideaText)')
+  expectSource("'dsh-resource://sidechat/session/' + encodeURIComponent(childId)")
+  expectSource('if (reference && typeof reference.release === \'function\') reference.release()')
 })
 
 test('quick capture guards focus ownership and Escape during composition', () => {

@@ -125,7 +125,113 @@ test('copies an unreadable data file aside instead of overwriting it', (t) => {
   assert.equal(store.snapshot().items[0].text, 'fresh start')
 })
 
+test('manual order keeps new ideas on top and reorders only the requested workspace', (t) => {
+  const { file, store } = fixture(t)
+  const first = store.apply({ type: 'add', workspaceId: 'ws-1', text: 'first' }).items[0]
+  const second = store.apply({ type: 'add', workspaceId: 'ws-1', text: 'second' }).items[0]
+  const other = store.apply({ type: 'add', workspaceId: 'ws-2', text: 'other' }).items[0]
+  assert.ok(second.order < first.order)
+  assert.ok(other.order < second.order)
+  assert.deepEqual(store.snapshot().items.map((item) => item.text), ['other', 'second', 'first'])
+
+  const beforeUpdatedAt = store.snapshot().items.find((item) => item.id === first.id).updatedAt
+  const reordered = store.apply({ type: 'reorder', workspaceId: 'ws-1', ids: [first.id, second.id] })
+  assert.deepEqual(reordered.items.filter((item) => item.workspaceId === 'ws-1').map((item) => item.text), ['first', 'second'])
+  assert.equal(reordered.items.filter((item) => item.workspaceId === 'ws-2')[0].id, other.id)
+  assert.equal(reordered.items.find((item) => item.id === first.id).updatedAt, beforeUpdatedAt)
+  assert.deepEqual(new IdeaBoardStore(file).snapshot(), reordered)
+
+  for (const ids of [[first.id, first.id], [first.id], [first.id, other.id], [first.id, second.id, 'missing']]) {
+    assert.throws(() => store.apply({ type: 'reorder', workspaceId: 'ws-1', ids }), (error) => error.code === 'INVALID_ORDER')
+  }
+  assert.deepEqual(store.snapshot(), reordered)
+})
+
+test('move rehomes an open idea, updates its order, and keeps its reminder', (t) => {
+  const { store } = fixture(t)
+  const first = store.apply({ type: 'add', workspaceId: 'ws-1', text: 'first' }).items[0]
+  const second = store.apply({ type: 'add', workspaceId: 'ws-1', text: 'second' }).items[0]
+  const at = new Date(Date.now() + 3600 * 1000).toISOString()
+  store.apply({ type: 'setReminder', id: first.id, reminder: { scheduleId: 'schedule-1', at, targetKind: 'new' } })
+
+  const moved = store.apply({
+    type: 'move', id: first.id, workspaceId: 'ws-2', workspaceTitle: 'Beta', workspacePath: 'I:\\beta',
+  })
+  const movedItem = moved.items.find((item) => item.id === first.id)
+  assert.equal(movedItem.workspaceId, 'ws-2')
+  assert.equal(movedItem.workspaceTitle, 'Beta')
+  assert.equal(movedItem.workspacePath, 'I:\\beta')
+  assert.equal(movedItem.reminder.scheduleId, 'schedule-1')
+  assert.ok(movedItem.order < second.order)
+  assert.deepEqual(moved.items.filter((item) => item.workspaceId === 'ws-2').map((item) => item.text), ['first'])
+
+  const placed = store.apply({ type: 'move', id: second.id, workspaceId: 'ws-2', workspaceTitle: 'Beta', order: 7 })
+  assert.equal(placed.items.find((item) => item.id === second.id).order, 7)
+
+  assert.throws(() => store.apply({ type: 'move', id: first.id, workspaceId: 'ws-2' }), (error) => error.code === 'INVALID_MOVE')
+  assert.throws(() => store.apply({ type: 'move', id: first.id, workspaceId: 'ws-3', order: Infinity }), (error) => error.code === 'INVALID_ORDER')
+  assert.throws(() => store.apply({ type: 'move', id: 'missing', workspaceId: 'ws-3' }), (error) => error.code === 'NOT_FOUND')
+  store.apply({ type: 'setDone', id: second.id, done: true })
+  assert.throws(() => store.apply({ type: 'move', id: second.id, workspaceId: 'ws-1' }), (error) => error.code === 'IDEA_DONE')
+})
+
+test('a board saved before manual ordering loads newest-first and persists stable order', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-idea-board-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const file = join(dir, 'board.json')
+  const makeItem = (id, createdAt) => ({
+    id, workspaceId: 'ws-1', workspaceTitle: 'Alpha', workspacePath: '', text: id, done: false,
+    createdAt, updatedAt: createdAt, completedAt: null, reminder: null,
+  })
+  writeFileSync(file, JSON.stringify({ version: 1, items: [makeItem('older', 100), makeItem('newer', 200), makeItem('middle', 150)] }))
+
+  const store = new IdeaBoardStore(file, { now: () => 5000, idFactory: () => 'fresh' })
+  const migrated = store.snapshot().items
+  assert.deepEqual(migrated.map((item) => item.id), ['newer', 'middle', 'older'])
+  assert.deepEqual(migrated.map((item) => item.order), [0, 1, 2])
+
+  const added = store.apply({ type: 'add', workspaceId: 'ws-1', text: 'fresh' })
+  assert.equal(added.items[0].id, 'fresh')
+  assert.equal(added.items[0].order, -1)
+  const saved = JSON.parse(readFileSync(file, 'utf8')).items
+  assert.deepEqual(Object.fromEntries(saved.map((item) => [item.id, item.order])), { older: 2, newer: 0, middle: 1, fresh: -1 })
+  assert.deepEqual(new IdeaBoardStore(file).snapshot().items.map((item) => item.id), ['fresh', 'newer', 'middle', 'older'])
+})
+
 test('resolves its state file inside DSH_HOME', () => {
   assert.equal(resolveBoardFile({ DSH_HOME: 'C:\\dsh-home' }), join('C:\\dsh-home', 'state', 'dsh-idea-board', 'board.json'))
   assert.match(resolveBoardFile({}), /[\\/]\.dsh[\\/]state[\\/]dsh-idea-board[\\/]board\.json$/)
+})
+
+test('keeps chat-selection provenance through edits, moves, restores and reloads', (t) => {
+  const { file, store } = fixture(t)
+  const added = store.apply({
+    type: 'add', workspaceId: 'ws-1', workspaceTitle: 'Alpha', text: 'quoted thought',
+    source: {
+      sessionId: 'session-abc', sessionTitle: 'Release checklist', turn: '7',
+      messageKey: 'message-2', messageKind: 'assistant', extra: 'ignored',
+    },
+  })
+  const original = added.items[0]
+  assert.deepEqual(original.source, {
+    sessionId: 'session-abc', sessionTitle: 'Release checklist', turn: '7',
+    messageKey: 'message-2', messageKind: 'assistant',
+  })
+
+  const edited = store.apply({ type: 'edit', id: original.id, text: 'polished thought' })
+  assert.deepEqual(edited.items[0].source, original.source)
+  const moved = store.apply({ type: 'move', id: original.id, workspaceId: 'ws-2' })
+  assert.deepEqual(moved.items[0].source, original.source)
+  const removed = store.apply({ type: 'remove', id: original.id })
+  assert.equal(removed.items.length, 0)
+  const restored = store.apply({ type: 'restore', item: original })
+  assert.deepEqual(restored.items[0].source, original.source)
+
+  const reloaded = new IdeaBoardStore(file, { now: () => 9000, idFactory: () => 'unused' })
+  assert.deepEqual(reloaded.snapshot().items[0].source, original.source)
+
+  const plain = store.apply({ type: 'add', workspaceId: 'ws-1', text: 'no source' })
+  assert.equal(plain.items.find((item) => item.text === 'no source').source, null)
+  const malformed = store.apply({ type: 'add', workspaceId: 'ws-1', text: 'bad source', source: { sessionId: '   ' } })
+  assert.equal(malformed.items.find((item) => item.text === 'bad source').source, null)
 })

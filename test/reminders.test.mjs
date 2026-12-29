@@ -268,3 +268,32 @@ test('HTTP routes expose reminder decoration and the session list', async (t) =>
   assert.equal(wrongMethod.status, 405)
   assert.equal(wrongMethod.json.error.code, 'METHOD_NOT_ALLOWED')
 })
+
+test('moving an idea with an active reminder is refused until the reminder is cleared', async (t) => {
+  const { manager, schedule, item, at, store } = createFixture(t)
+  await manager.dispatch({ type: 'scheduleIdea', id: item.id, at, targetKind: 'new' })
+
+  await assert.rejects(
+    () => manager.dispatch({ type: 'move', id: item.id, workspaceId: 'ws-2', workspaceTitle: 'Other' }),
+    (error) => error.code === 'REMINDER_ACTIVE' && error.status === 409,
+  )
+  assert.equal(store.snapshot().items.find((entry) => entry.id === item.id).workspaceId, 'ws-1')
+
+  const entry = schedule.tasks.get('schedule-1')
+  entry.status = 'ended'
+  entry.lastDelivery = { scheduledAt: entry.scheduledAt, deliveredAt: entry.scheduledAt, messageId: 'm-1', targetSessionId: 's-new' }
+  const moved = await manager.dispatch({ type: 'move', id: item.id, workspaceId: 'ws-2', workspaceTitle: 'Other', workspacePath: 'I:\\other' })
+  const movedItem = moved.items.find((entry) => entry.id === item.id)
+  assert.equal(movedItem.workspaceId, 'ws-2')
+  assert.equal(movedItem.workspaceTitle, 'Other')
+  assert.equal(movedItem.reminder.scheduleId, 'schedule-1')
+  assert.equal(movedItem.reminder.state, 'sent')
+
+  const other = store.apply({ type: 'add', workspaceId: 'ws-1', workspaceTitle: 'Idea Board', text: '可以搬走的灵感' }).items
+    .find((entry) => entry.text === '可以搬走的灵感')
+  await manager.dispatch({ type: 'scheduleIdea', id: other.id, at, targetKind: 'new' })
+  await manager.dispatch({ type: 'unscheduleIdea', id: other.id })
+  const cleared = await manager.dispatch({ type: 'move', id: other.id, workspaceId: 'ws-2', workspaceTitle: 'Other' })
+  assert.equal(cleared.items.find((entry) => entry.id === other.id).workspaceId, 'ws-2')
+  assert.equal(cleared.items.find((entry) => entry.id === other.id).reminder, null)
+})
