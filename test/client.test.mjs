@@ -287,6 +287,28 @@ test('side-chat selections resolve a project through their source conversation',
   assert.equal(workspaceForSessionLineage(workspaces, null, 'grandchild'), undefined)
 })
 
+test('leaving the inline editor by clicking outside saves the draft and exits edit mode', () => {
+  const expectSource = (fragment) => assert.ok(source.includes(fragment), `client.js should include ${fragment}`)
+  expectSource('onBlur: onEditBlur')
+  expectSource('function onEditBlur(event)')
+  expectSource('if (event.relatedTarget && box && box.contains(event.relatedTarget)) return')
+  expectSource('void saveEdit(false)')
+  expectSource('restoreEditFocus.current = restoreFocus')
+  expectSource('onMouseDown: (event) => event.preventDefault(), onClick: () => cancelEdit()')
+  expectSource('onMouseDown: (event) => event.preventDefault(), onClick: () => saveEdit()')
+  assert.match(source, /async function saveEdit\(restoreFocus = true\) \{\s*if \(saving \|\| editSavingRef\.current\) return/)
+})
+
+test('a side chat opened from an idea is linked back to that idea', () => {
+  const expectSource = (fragment) => assert.ok(source.includes(fragment), `client.js should include ${fragment}`)
+  expectSource('return { ok: true, sessionId: childId }')
+  expectSource('await boardStore.dispatch({ type: \'linkChat\', id: item.id, sessionId: result.sessionId })')
+  expectSource('board.items.find((item) => Array.isArray(item.chatSessionIds) && item.chatSessionIds.includes(sessionId))')
+  expectSource('fromIdeaId: originIdea ? originIdea.id : \'\'')
+  expectSource('fromIdeaText: originIdea ? originIdea.text : \'\'')
+  expectSource("fill(t('source.fromIdea'), { text: chatTitleSummary(source.fromIdeaText) || t('item.untitled') })")
+})
+
 test('quick capture guards focus ownership and Escape during composition', () => {
   assert.match(source, /async function addQuickIdea\(groupWorkspaceId\) \{[\s\S]*?const focusWasInQuickBox = !active \|\| active === document\.body[\s\S]*?if \(focusWasInQuickBox\) input\.focus\(\)/)
   assert.match(source, /function onQuickKeyDown\(event, groupWorkspaceId\) \{\s*if \(event\.key === 'Escape'\) \{\s*if \(quickComposing\.current \|\| \(event\.nativeEvent && event\.nativeEvent\.isComposing\) \|\| event\.keyCode === 229\) return/)

@@ -235,3 +235,42 @@ test('keeps chat-selection provenance through edits, moves, restores and reloads
   const malformed = store.apply({ type: 'add', workspaceId: 'ws-1', text: 'bad source', source: { sessionId: '   ' } })
   assert.equal(malformed.items.find((item) => item.text === 'bad source').source, null)
 })
+
+test('links the side chats opened from an idea and remembers the origin of a captured idea', (t) => {
+  const { file, store } = fixture(t)
+  const captured = store.apply({
+    type: 'add', workspaceId: 'ws-1', text: 'an idea captured from a side chat',
+    source: {
+      sessionId: 'side-1', sessionTitle: 'Chat about the origin', turn: '2',
+      messageKey: 'message-1', messageKind: 'assistant',
+      fromIdeaId: 'idea-origin', fromIdeaText: 'the idea that opened the chat',
+    },
+  })
+  assert.equal(captured.items[0].source.fromIdeaId, 'idea-origin')
+  assert.equal(captured.items[0].source.fromIdeaText, 'the idea that opened the chat')
+  assert.deepEqual(captured.items[0].chatSessionIds, [])
+
+  const added = store.apply({ type: 'add', workspaceId: 'ws-1', text: 'origin idea' })
+  const origin = added.items.find((item) => item.text === 'origin idea')
+  const linked = store.apply({ type: 'linkChat', id: origin.id, sessionId: 'side-1' })
+  assert.deepEqual(linked.items.find((item) => item.id === origin.id).chatSessionIds, ['side-1'])
+
+  const unchanged = store.apply({ type: 'linkChat', id: origin.id, sessionId: 'side-1' })
+  assert.deepEqual(unchanged.items.find((item) => item.id === origin.id).chatSessionIds, ['side-1'])
+  const twice = store.apply({ type: 'linkChat', id: origin.id, sessionId: 'side-2' })
+  assert.deepEqual(twice.items.find((item) => item.id === origin.id).chatSessionIds, ['side-1', 'side-2'])
+
+  const edited = store.apply({ type: 'edit', id: origin.id, text: 'origin idea, edited' })
+  assert.deepEqual(edited.items.find((item) => item.id === origin.id).chatSessionIds, ['side-1', 'side-2'])
+  const moved = store.apply({ type: 'move', id: origin.id, workspaceId: 'ws-2' })
+  assert.deepEqual(moved.items.find((item) => item.id === origin.id).chatSessionIds, ['side-1', 'side-2'])
+  const reloaded = new IdeaBoardStore(file, { now: () => 9000, idFactory: () => 'unused' })
+  assert.deepEqual(
+    reloaded.snapshot().items.find((item) => item.id === origin.id).chatSessionIds,
+    ['side-1', 'side-2'],
+  )
+  assert.equal(reloaded.snapshot().items.find((item) => item.text === 'an idea captured from a side chat').source.fromIdeaId, 'idea-origin')
+
+  assert.throws(() => store.apply({ type: 'linkChat', id: 'missing', sessionId: 'side-3' }), (error) => error.code === 'NOT_FOUND')
+  assert.throws(() => store.apply({ type: 'linkChat', id: origin.id, sessionId: '  ' }), (error) => error.code === 'INVALID_SESSION')
+})

@@ -69,7 +69,7 @@ window.__ModuleLoader__.load({
       'item.copyFailed': '复制失败，请选中文字后手动复制',
       'item.editAria': '编辑这条灵感',
       'item.editPlaceholder': '修改这条灵感…',
-      'item.editHint': 'Enter 保存 · Shift+Enter 换行 · Esc 取消',
+      'item.editHint': 'Enter 保存 · Shift+Enter 换行 · Esc 取消 · 点外部保存',
       'item.named': '{action}：{text}',
       'item.untitled': '未命名灵感',
       'item.save': '保存',
@@ -89,6 +89,7 @@ window.__ModuleLoader__.load({
       'selection.saved': '已记到灵感待办',
       'selection.tooLong': '选中的文字超过 2000 字，请缩短后再记。',
       'selection.actionTitle': '把选中的文字记到「{project}」的灵感待办',
+      'source.fromIdea': '延伸自灵感「{text}」',
       'source.fromSession': '来自会话「{title}」',
       'source.turn': '第 {turn} 轮',
       'drag.reorder': '拖动调整顺序',
@@ -196,7 +197,7 @@ window.__ModuleLoader__.load({
       'item.copyFailed': 'Copy failed — select the text and copy it manually',
       'item.editAria': 'Edit this idea',
       'item.editPlaceholder': 'Edit this idea…',
-      'item.editHint': 'Enter to save · Shift+Enter for a new line · Esc to cancel',
+      'item.editHint': 'Enter to save · Shift+Enter for a new line · Esc to cancel · click outside to save',
       'item.named': '{action}: {text}',
       'item.untitled': 'Untitled idea',
       'item.save': 'Save',
@@ -216,6 +217,7 @@ window.__ModuleLoader__.load({
       'selection.saved': 'Saved to Idea inbox',
       'selection.tooLong': 'The selection is longer than 2,000 characters. Shorten it and try again.',
       'selection.actionTitle': 'Save the selected text to the idea inbox for “{project}”',
+      'source.fromIdea': 'Extended from idea “{text}”',
       'source.fromSession': 'From session “{title}”',
       'source.turn': 'turn {turn}',
       'drag.reorder': 'Drag to reorder',
@@ -692,6 +694,7 @@ window.__ModuleLoader__.load({
           ...item,
           reminder: item.reminder && typeof item.reminder === 'object' && !Array.isArray(item.reminder) ? item.reminder : null,
           source: item.source && typeof item.source === 'object' && !Array.isArray(item.source) && typeof item.source.sessionId === 'string' ? item.source : null,
+          chatSessionIds: Array.isArray(item.chatSessionIds) ? item.chatSessionIds.filter((id) => typeof id === 'string') : [],
           order: Number.isFinite(item.order) ? item.order : 0,
         }))
     }
@@ -1105,6 +1108,7 @@ window.__ModuleLoader__.load({
       const [overflowing, setOverflowing] = useState(false)
       const [value, setValue] = useState(item.text)
       const editRef = useRef(null)
+      const editSavingRef = useRef(false)
       const itemRef = useRef(null)
       const textRef = useRef(null)
       const restoreEditFocus = useRef(false)
@@ -1167,29 +1171,49 @@ window.__ModuleLoader__.load({
         setEditing(true)
       }
 
-      function cancelEdit() {
+      function cancelEdit(restoreFocus = true) {
         if (saving) return
-        restoreEditFocus.current = true
+        restoreEditFocus.current = restoreFocus
         setEditing(false)
         setValue(item.text)
       }
 
-      async function saveEdit() {
-        if (saving) return
+      async function saveEdit(restoreFocus = true) {
+        if (saving || editSavingRef.current) return
         const next = value.trim()
         if (!next) return
         if (next === item.text) {
-          restoreEditFocus.current = true
+          restoreEditFocus.current = restoreFocus
           setExpanded(false)
           setEditing(false)
           return
         }
-        const ok = await onEdit(item, next)
+        editSavingRef.current = true
+        let ok = false
+        try {
+          ok = await onEdit(item, next)
+        } finally {
+          editSavingRef.current = false
+        }
         if (ok) {
-          restoreEditFocus.current = true
+          restoreEditFocus.current = restoreFocus
           setExpanded(false)
           setEditing(false)
         }
+      }
+
+      // Leaving the textarea by clicking the surrounding UI saves the draft by
+      // default, just like Enter does. Moving focus to a button inside the
+      // editor is not a save/close gesture; those buttons handle their own click.
+      function onEditBlur(event) {
+        if (saving || editSavingRef.current) return
+        const box = event.currentTarget.parentElement
+        if (event.relatedTarget && box && box.contains(event.relatedTarget)) return
+        if (!value.trim()) {
+          cancelEdit(false)
+          return
+        }
+        void saveEdit(false)
       }
 
       function onEditKeyDown(event) {
@@ -1268,8 +1292,14 @@ window.__ModuleLoader__.load({
       ) : null
       const source = item.source && typeof item.source === 'object' ? item.source : null
       const sourceTitle = source
-        ? [source.sessionTitle, source.sessionId, source.turn ? fill(t('source.turn'), { turn: source.turn }) : '', source.messageKind, source.messageKey].filter(Boolean).join(' · ')
+        ? [source.fromIdeaText ? fill(t('source.fromIdea'), { text: source.fromIdeaText }) : '', source.sessionTitle, source.sessionId, source.turn ? fill(t('source.turn'), { turn: source.turn }) : '', source.messageKind, source.messageKey].filter(Boolean).join(' · ')
         : ''
+      const originSummary = source && source.fromIdeaId
+        ? h('div', { className: 'dib-item-source', title: source.fromIdeaText || source.fromIdeaId },
+          h('span', { className: 'dib-source-icon' }, h(Icon, { name: 'bulb', size: 11 })),
+          h('span', { className: 'dib-source-text' }, fill(t('source.fromIdea'), { text: chatTitleSummary(source.fromIdeaText) || t('item.untitled') })),
+        )
+        : null
       const sourceSummary = source ? h('div', { className: 'dib-item-source', title: sourceTitle },
         h('span', { className: 'dib-source-icon' }, h(Icon, { name: 'chat', size: 11 })),
         h('span', { className: 'dib-source-text' }, fill(t('source.fromSession'), { title: source.sessionTitle || t('reminder.untitledSession') })),
@@ -1290,13 +1320,14 @@ window.__ModuleLoader__.load({
                 'aria-label': named(t('item.editAria')), placeholder: t('item.editPlaceholder'),
                 onChange: (event) => setValue(event.target.value),
                 onKeyDown: onEditKeyDown,
+                onBlur: onEditBlur,
                 onCompositionStart: () => { editComposing.current = true },
                 onCompositionEnd: () => { editComposing.current = false },
               }),
               h('div', { className: 'dib-edit-foot' },
                 h('span', { className: 'dib-edit-hint' }, t('item.editHint')),
-                h('button', { type: 'button', className: 'dib-small-btn', disabled: saving, onClick: cancelEdit }, t('item.cancel')),
-                h('button', { type: 'button', className: 'dib-small-btn primary', disabled: saving || !value.trim(), onClick: saveEdit }, t('item.save')),
+                h('button', { type: 'button', className: 'dib-small-btn', disabled: saving, onMouseDown: (event) => event.preventDefault(), onClick: () => cancelEdit() }, t('item.cancel')),
+                h('button', { type: 'button', className: 'dib-small-btn primary', disabled: saving || !value.trim(), onMouseDown: (event) => event.preventDefault(), onClick: () => saveEdit() }, t('item.save')),
               ),
             ),
           ),
@@ -1341,6 +1372,7 @@ window.__ModuleLoader__.load({
               copyFeedback === 'ok' ? t('item.copySuccess') : copyFeedback === 'fail' ? t('item.copyFailed') : '',
             ),
           ),
+          originSummary,
           sourceSummary,
           reminder ? reminderSummary : null,
           reminderOpen ? h(ReminderEditor, {
@@ -1650,6 +1682,7 @@ window.__ModuleLoader__.load({
       const [status, setStatus] = useState('idle')
       const anchorRef = useRef(null)
       const busyRef = useRef(false)
+      const board = useBoardState()
       const sessionsById = useSessions((list) => (list && list.byId ? list.byId : null))
       const eligible = useSessions((list) => {
         const entry = list && list.byId ? list.byId[sessionId] : null
@@ -1662,6 +1695,10 @@ window.__ModuleLoader__.load({
       const wsSnapshot = useWorkspaceSnapshot(useWorkspaces)
       const workspaces = useMemo(() => workspacesOf(wsSnapshot), [wsSnapshot])
       const workspace = workspaceForSessionLineage(workspaces, sessionsById, sessionId)
+      const originIdea = useMemo(
+        () => board.items.find((item) => Array.isArray(item.chatSessionIds) && item.chatSessionIds.includes(sessionId)) || null,
+        [board.items, sessionId],
+      )
 
       // The floating selection bar is only mounted while text is selected.
       // Keep the message coordinates from before the click can collapse it.
@@ -1696,6 +1733,8 @@ window.__ModuleLoader__.load({
               turn: anchor.turn || '',
               messageKey: anchor.messageKey || '',
               messageKind: anchor.messageKind || '',
+              fromIdeaId: originIdea ? originIdea.id : '',
+              fromIdeaText: originIdea ? originIdea.text : '',
             },
           })
           if (result.ok) {
@@ -1823,7 +1862,7 @@ window.__ModuleLoader__.load({
       } catch {
         return { ok: false, key: 'chat.failed' }
       }
-      return { ok: true }
+      return { ok: true, sessionId: childId }
     }
 
     let sidebarOpen = null
@@ -2145,7 +2184,15 @@ window.__ModuleLoader__.load({
         setChatBusyId(item.id)
         try {
           const result = await openSidechatWithIdea(sidechat, item.text, t)
-          if (!result.ok) setChatError(t(result.key || 'chat.failed'))
+          if (!result.ok) {
+            setChatError(t(result.key || 'chat.failed'))
+            return
+          }
+          // Remember which idea opened this side chat. A selection saved from
+          // that chat can then link back to the idea it grew out of.
+          if (result.sessionId) {
+            await boardStore.dispatch({ type: 'linkChat', id: item.id, sessionId: result.sessionId })
+          }
         } catch {
           setChatError(t('chat.failed'))
         } finally {
