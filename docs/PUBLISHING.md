@@ -1,6 +1,6 @@
 # 发布到 GitHub、npm 与 DSH 社区插件市场
 
-> 最后更新：2026-12-29（v0.5.3 发布前）。**版本号以 `package.json` 为准**；每次发版先同步 [README](../README.md)、[CHANGELOG](../CHANGELOG.md) 与本文件中的版本示例。
+> 最后更新：2026-12-29（v0.5.3 已发布）。**版本号以 `package.json` 为准**；每次发版先同步 [README](../README.md)、[CHANGELOG](../CHANGELOG.md) 与本文件中的版本示例。
 > 路线图：更新文档与版本号 → push GitHub / tag → 发布 npm → 在干净环境验证 → 按需更新市场条目。
 
 ## 发布前核对（仓库根目录）
@@ -30,7 +30,7 @@ git push origin v0.5.3
 
 ## 2. npm
 
-本机 npm 登录此前过期（`npm whoami` 返回 `E401 Unauthorized`）。发布前请在交互终端重新登录，不要把 token 贴进对话：
+发布前先确认 npm 登录有效（运行 `npm whoami`）。若返回 `E401 Unauthorized`，请在交互终端重新登录，不要把 token 贴进对话：
 
 ```powershell
 npm login
@@ -39,7 +39,8 @@ npm publish --access public
 ```
 
 - `prepublishOnly` 会先跑 `npm test`。
-- 包名 `dsh-idea-board` 已存在（**截至 2026-12-29 19:19，npm 上的 latest 是 0.4.2**；0.5.0–0.5.3 尚未发布）。遇到 401 先确认 `npm whoami`；遇到 403/授权问题不要反复重试。
+- 包名 `dsh-idea-board` 已存在。**2026-12-29 已发布 0.5.3：`dist-tags.latest` 为 0.5.3，23 个文件的 tarball 可下载（sha1 `7a87a79468b8496a4342f69bcd082e5a27361a7e`）**。遇到 401 先确认 `npm whoami`；遇到 403/授权问题不要反复重试。
+- 发布成功不等于立刻可读：本次从终端输出 `+ dsh-idea-board@0.5.3` 到 `dist-tags.latest` 变为 0.5.3 约等了 10 分钟，再到 tarball 返回 HTTP 200 又过了约 3 分钟；期间 `npm view` 仍显示 0.4.2、tarball 返回 404 是正常的传播延迟。可先查 `https://registry.npmjs.org/dsh-idea-board/-/dsh-idea-board-0.5.3.tgz` 是否 200，再用 `npm pack dsh-idea-board@0.5.3` 下载核对，**不要急着重复 publish**。
 - 发布后确认版本与 tarball 真的可用：
 
   ```powershell
