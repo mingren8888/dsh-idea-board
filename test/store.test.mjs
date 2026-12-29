@@ -274,3 +274,44 @@ test('links the side chats opened from an idea and remembers the origin of a cap
   assert.throws(() => store.apply({ type: 'linkChat', id: 'missing', sessionId: 'side-3' }), (error) => error.code === 'NOT_FOUND')
   assert.throws(() => store.apply({ type: 'linkChat', id: origin.id, sessionId: '  ' }), (error) => error.code === 'INVALID_SESSION')
 })
+
+test('keeps notes appended to an idea with their source through edits, moves, restores and reloads', (t) => {
+  const { file, store } = fixture(t)
+  const added = store.apply({ type: 'add', workspaceId: 'ws-1', text: 'the idea the chat came from' })
+  const origin = added.items[0]
+  assert.deepEqual(origin.notes, [])
+
+  const noteSource = {
+    sessionId: 'side-1', sessionTitle: '聊灵感 · 起源', turn: '2',
+    messageKey: 'message-1', messageKind: 'assistant',
+  }
+  const noted = store.apply({ type: 'addNote', id: origin.id, text: 'a selected passage', source: noteSource })
+  const withNote = noted.items.find((item) => item.id === origin.id)
+  assert.equal(withNote.notes.length, 1)
+  assert.equal(withNote.notes[0].text, 'a selected passage')
+  assert.deepEqual(withNote.notes[0].source, noteSource)
+  assert.ok(Number.isFinite(withNote.notes[0].createdAt))
+  assert.equal(noted.items[0].text, 'the idea the chat came from', 'the original idea text is untouched')
+
+  const edited = store.apply({ type: 'edit', id: origin.id, text: 'edited origin idea' })
+  assert.equal(edited.items[0].notes.length, 1)
+  const moved = store.apply({ type: 'move', id: origin.id, workspaceId: 'ws-2' })
+  assert.deepEqual(moved.items[0].notes[0].source, noteSource)
+  const reloaded = new IdeaBoardStore(file, { now: () => 9000, idFactory: () => 'unused' })
+  assert.deepEqual(reloaded.snapshot().items[0].notes[0].source, noteSource)
+
+  const snapshot = store.snapshot()
+  snapshot.items[0].notes[0].text = 'mutated copy'
+  assert.equal(store.snapshot().items[0].notes[0].text, 'a selected passage')
+
+  const original = store.snapshot().items[0]
+  store.apply({ type: 'remove', id: origin.id })
+  const restored = store.apply({ type: 'restore', item: original })
+  assert.deepEqual(restored.items[0].notes[0].source, noteSource)
+
+  const cleaned = store.apply({ type: 'removeNote', id: origin.id, noteId: original.notes[0].id })
+  assert.deepEqual(cleaned.items[0].notes, [])
+  assert.throws(() => store.apply({ type: 'removeNote', id: origin.id, noteId: original.notes[0].id }), (error) => error.code === 'NOT_FOUND')
+  assert.throws(() => store.apply({ type: 'addNote', id: origin.id, text: '   ' }), (error) => error.code === 'EMPTY_TEXT')
+  assert.throws(() => store.apply({ type: 'addNote', id: 'missing', text: 'note' }), (error) => error.code === 'NOT_FOUND')
+})

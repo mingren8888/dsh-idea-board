@@ -69,7 +69,7 @@ window.__ModuleLoader__.load({
       'item.copyFailed': '复制失败，请选中文字后手动复制',
       'item.editAria': '编辑这条灵感',
       'item.editPlaceholder': '修改这条灵感…',
-      'item.editHint': 'Enter 保存 · Shift+Enter 换行 · Esc 取消 · 点外部保存',
+      'item.editHint': 'Enter 保存 · Shift+Enter 换行 · Esc 取消 · 点击空白保存',
       'item.named': '{action}：{text}',
       'item.untitled': '未命名灵感',
       'item.save': '保存',
@@ -89,9 +89,24 @@ window.__ModuleLoader__.load({
       'selection.saved': '已记到灵感待办',
       'selection.tooLong': '选中的文字超过 2000 字，请缩短后再记。',
       'selection.actionTitle': '把选中的文字记到「{project}」的灵感待办',
+      'selection.toOrigin': '记到原灵感',
+      'selection.toOriginBusy': '正在追加…',
+      'selection.toOriginFailed': '没能追加到原灵感，请再试一次。',
+      'selection.toOriginTitle': '把选中的文字追加到原灵感「{text}」',
+      'selection.notesFull': '这条灵感的补充已达到 200 条上限。',
       'source.fromIdea': '延伸自灵感「{text}」',
       'source.fromSession': '来自会话「{title}」',
       'source.turn': '第 {turn} 轮',
+      'linked.count': '延伸 {count} 条',
+      'linked.toggle': '展开或收起由这条灵感延伸出的灵感',
+      'linked.open': '跳到延伸灵感：{text}',
+      'linked.done': '已完成',
+      'linked.originalGone': '原灵感已删除',
+      'linked.originalOpen': '跳到原灵感：{text}',
+      'notes.count': '补充 {count} 条',
+      'notes.toggle': '展开或收起追加到这条灵感的补充',
+      'notes.remove': '删除这条补充',
+      'notes.removeTitle': '删除补充：{text}',
       'drag.reorder': '拖动调整顺序',
       'drag.move': '拖到其他项目',
       'drag.blocked': '先取消定时发送，才能移到其他项目',
@@ -217,9 +232,24 @@ window.__ModuleLoader__.load({
       'selection.saved': 'Saved to Idea inbox',
       'selection.tooLong': 'The selection is longer than 2,000 characters. Shorten it and try again.',
       'selection.actionTitle': 'Save the selected text to the idea inbox for “{project}”',
+      'selection.toOrigin': 'Add to original idea',
+      'selection.toOriginBusy': 'Adding…',
+      'selection.toOriginFailed': 'Could not add this to the original idea. Please try again.',
+      'selection.toOriginTitle': 'Add the selection to the original idea “{text}”',
+      'selection.notesFull': 'This idea already has 200 notes.',
       'source.fromIdea': 'Extended from idea “{text}”',
       'source.fromSession': 'From session “{title}”',
       'source.turn': 'turn {turn}',
+      'linked.count': 'Linked: {count}',
+      'linked.toggle': 'Show or hide ideas extended from this one',
+      'linked.open': 'Go to extended idea: {text}',
+      'linked.done': 'Done',
+      'linked.originalGone': 'Original idea was deleted',
+      'linked.originalOpen': 'Go to the original idea: {text}',
+      'notes.count': 'Notes: {count}',
+      'notes.toggle': 'Show or hide notes added to this idea',
+      'notes.remove': 'Remove this note',
+      'notes.removeTitle': 'Remove note: {text}',
       'drag.reorder': 'Drag to reorder',
       'drag.move': 'Drag to another project',
       'drag.blocked': 'Cancel the scheduled send before moving to another project',
@@ -471,6 +501,11 @@ window.__ModuleLoader__.load({
           h('path', { d: 'M7.6 9.6h8.8M7.6 12.8h5.6' }),
         )
       }
+      if (name === 'quote') {
+        return h('svg', base,
+          h('path', { d: 'M10.2 6.8c-3 1.5-4.7 4-4.7 7.1V18h5.2v-5.2H7.5c.3-1.7 1.4-3 3.2-4.1l-.5-1.9ZM19.8 6.8c-3 1.5-4.7 4-4.7 7.1V18h5.2v-5.2h-3.2c.3-1.7 1.4-3 3.2-4.1l-.5-1.9Z' }),
+        )
+      }
       return null
     }
 
@@ -588,6 +623,26 @@ window.__ModuleLoader__.load({
 .dib-source-icon{display:inline-grid;place-items:center;flex:none}
 .dib-source-text{overflow:hidden;min-width:0;text-overflow:ellipsis;white-space:nowrap}
 .dib-source-turn{flex:none;white-space:nowrap}
+.dib-source-link{appearance:none;margin:0;padding:0;border:0;border-radius:4px;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer;max-width:100%}
+.dib-source-link:hover{color:var(--dsw-alias-label-primary);text-decoration:underline}
+.dib-source-link:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:2px}
+.dib-linked,.dib-notes{display:flex;flex-direction:column;gap:2px;min-width:0;color:var(--dsw-alias-label-tertiary);font-size:10.5px;line-height:15px}
+.dib-linked-toggle,.dib-notes-toggle{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;max-width:100%;margin:0;padding:0 2px;border:0;border-radius:4px;background:transparent;font:inherit;color:inherit;line-height:15px;text-align:left;cursor:pointer}
+.dib-linked-toggle:hover,.dib-notes-toggle:hover{color:var(--dsw-alias-label-primary)}
+.dib-linked-toggle:focus-visible,.dib-notes-toggle:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:1px}
+.dib-linked-chevron{display:inline-grid;place-items:center;flex:none;transition:transform 140ms ease}
+.dib-linked-toggle[aria-expanded="true"] .dib-linked-chevron,.dib-notes-toggle[aria-expanded="true"] .dib-linked-chevron{transform:rotate(180deg)}
+.dib-linked-list,.dib-notes-list{display:flex;flex-direction:column;gap:2px;min-width:0;margin:1px 0 0 4px;padding:0 0 0 7px;border-inline-start:1px solid var(--dsw-alias-border-l2);list-style:none}
+.dib-linked-item{display:flex;align-items:center;gap:5px;min-width:0;max-width:100%;padding:1px 3px;border:0;border-radius:4px;background:transparent;font:inherit;color:var(--dsw-alias-label-secondary);line-height:16px;text-align:left;cursor:pointer}
+.dib-linked-item:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+.dib-linked-item:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:1px}
+.dib-linked-text{overflow:hidden;min-width:0;text-overflow:ellipsis;white-space:nowrap}
+.dib-linked-done{flex:none;padding:0 4px;border-radius:999px;background:var(--dsw-alias-button-primary-dimmed);color:var(--dsw-alias-label-tertiary);font-size:9.5px;line-height:14px}
+.dib-note{display:flex;align-items:flex-start;gap:4px;min-width:0;padding:1px 0}
+.dib-note-mark{flex:none;color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:17px}
+.dib-note-text{flex:1 1 auto;min-width:0;color:var(--dsw-alias-label-secondary);font-size:11px;line-height:17px;white-space:pre-wrap;overflow-wrap:anywhere}
+.dib-note .dib-icon-btn{flex:none;width:20px;height:20px;margin-top:-1px;opacity:.6}
+.dib-note .dib-icon-btn:hover,.dib-note .dib-icon-btn:focus-visible{opacity:1}
 .dib-item-actions{display:flex;flex:none;align-items:center;gap:1px;margin:-1px -2px 0 0}
 .dib-item-actions .dib-icon-btn{width:24px;height:24px}
 .dib-item-actions .dib-chat-btn{display:inline-flex;width:auto;gap:4px;padding:0 6px;font-size:11.5px;font-weight:500;line-height:18px;white-space:nowrap}
@@ -1102,7 +1157,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function IdeaItem({ item, t, now, saving, scheduleAvailable, currentSessionId, onToggle, onEdit, onDelete, onSchedule, onUnschedule, onMoveByOffset, onDragStart, onDragEnd, dragLabel, dragBlocked, onDragBlockedClick, onDragOverCard, dropIndicator, dragging, onChat, chatBusy }) {
+    function IdeaItem({ item, t, now, saving, scheduleAvailable, currentSessionId, onToggle, onEdit, onDelete, onSchedule, onUnschedule, onMoveByOffset, onDragStart, onDragEnd, dragLabel, dragBlocked, onDragBlockedClick, onDragOverCard, dropIndicator, dragging, onChat, chatBusy, linkedIdeas, originExists, onJumpToIdea, onRemoveNote }) {
       const [editing, setEditing] = useState(false)
       const [expanded, setExpanded] = useState(false)
       const [overflowing, setOverflowing] = useState(false)
@@ -1115,6 +1170,8 @@ window.__ModuleLoader__.load({
       const editComposing = useRef(false)
       const [copyFeedback, setCopyFeedback] = useState('')
       const [reminderOpen, setReminderOpen] = useState(false)
+      const [linksOpen, setLinksOpen] = useState(false)
+      const [notesOpen, setNotesOpen] = useState(false)
       const copyTimerRef = useRef(null)
       const copyRequestRef = useRef(0)
       const textId = useId()
@@ -1147,6 +1204,23 @@ window.__ModuleLoader__.load({
         element.style.height = 'auto'
         if (element.scrollHeight > 0) element.style.height = element.scrollHeight + 'px'
       }, [editing, value])
+
+      // Capture the click before focus moves. Clicking any part of the board
+      // outside the editor is a "finish" gesture: save the draft and leave edit
+      // mode, even when the clicked surface is not focusable and would not
+      // reliably fire a textarea blur.
+      useEffect(() => {
+        if (!editing) return undefined
+        function onDocumentPointerDown(event) {
+          const box = editRef.current && editRef.current.parentElement
+          if (!box) return
+          const target = event.target
+          if (target && typeof box.contains === 'function' && box.contains(target)) return
+          void saveEdit(false)
+        }
+        document.addEventListener('pointerdown', onDocumentPointerDown, true)
+        return () => document.removeEventListener('pointerdown', onDocumentPointerDown, true)
+      }, [editing, value, saving])
 
       useEffect(() => {
         if (editing || expanded) return undefined
@@ -1294,17 +1368,81 @@ window.__ModuleLoader__.load({
       const sourceTitle = source
         ? [source.fromIdeaText ? fill(t('source.fromIdea'), { text: source.fromIdeaText }) : '', source.sessionTitle, source.sessionId, source.turn ? fill(t('source.turn'), { turn: source.turn }) : '', source.messageKind, source.messageKey].filter(Boolean).join(' · ')
         : ''
+      const originText = source && source.fromIdeaId ? source.fromIdeaText || source.fromIdeaId : ''
+      const originChildren = source && source.fromIdeaId
+        ? [
+            h('span', { className: 'dib-source-icon' }, h(Icon, { name: 'bulb', size: 11 })),
+            h('span', { className: 'dib-source-text' }, fill(t('source.fromIdea'), { text: chatTitleSummary(originText) || t('item.untitled') })),
+          ]
+        : []
       const originSummary = source && source.fromIdeaId
-        ? h('div', { className: 'dib-item-source', title: source.fromIdeaText || source.fromIdeaId },
-          h('span', { className: 'dib-source-icon' }, h(Icon, { name: 'bulb', size: 11 })),
-          h('span', { className: 'dib-source-text' }, fill(t('source.fromIdea'), { text: chatTitleSummary(source.fromIdeaText) || t('item.untitled') })),
-        )
+        ? (originExists !== false && typeof onJumpToIdea === 'function'
+            ? h('button', {
+                type: 'button', className: 'dib-item-source dib-source-link',
+                title: fill(t('linked.originalOpen'), { text: originText }),
+                onClick: () => onJumpToIdea(source.fromIdeaId),
+              }, ...originChildren)
+            : h('div', {
+                className: 'dib-item-source',
+                title: [originText, originExists === false ? t('linked.originalGone') : ''].filter(Boolean).join(' · '),
+              }, ...originChildren, originExists === false ? h('span', { className: 'dib-source-turn' }, t('linked.originalGone')) : null))
         : null
       const sourceSummary = source ? h('div', { className: 'dib-item-source', title: sourceTitle },
         h('span', { className: 'dib-source-icon' }, h(Icon, { name: 'chat', size: 11 })),
         h('span', { className: 'dib-source-text' }, fill(t('source.fromSession'), { title: source.sessionTitle || t('reminder.untitledSession') })),
         source.turn ? h('span', { className: 'dib-source-turn' }, fill(t('source.turn'), { turn: source.turn })) : null,
       ) : null
+      const linked = Array.isArray(linkedIdeas) ? linkedIdeas : []
+      const linkedSummary = linked.length > 0 && typeof onJumpToIdea === 'function'
+        ? h('div', { className: 'dib-linked' },
+            h('button', {
+              type: 'button', className: 'dib-linked-toggle', 'aria-expanded': linksOpen ? 'true' : 'false',
+              title: t('linked.toggle'), onClick: () => setLinksOpen((open) => !open),
+            },
+              h(Icon, { name: 'bulb', size: 11 }),
+              h('span', null, fill(t('linked.count'), { count: linked.length })),
+              h('span', { className: 'dib-linked-chevron', 'aria-hidden': 'true' }, h(Icon, { name: 'chevron', size: 10 })),
+            ),
+            linksOpen ? h('ul', { className: 'dib-linked-list' },
+              linked.map((idea) => h('li', { key: idea.id },
+                h('button', {
+                  type: 'button', className: 'dib-linked-item', title: idea.text,
+                  'aria-label': fill(t('linked.open'), { text: chatTitleSummary(idea.text) || t('item.untitled') }),
+                  onClick: () => onJumpToIdea(idea.id),
+                },
+                  h('span', { className: 'dib-linked-text' }, chatTitleSummary(idea.text) || t('item.untitled')),
+                  idea.done ? h('span', { className: 'dib-linked-done' }, t('linked.done')) : null,
+                ),
+              )),
+            ) : null,
+          )
+        : null
+      const notes = Array.isArray(item.notes) ? item.notes : []
+      const notesSummary = notes.length > 0
+        ? h('div', { className: 'dib-notes' },
+            h('button', {
+              type: 'button', className: 'dib-notes-toggle', 'aria-expanded': notesOpen ? 'true' : 'false',
+              title: t('notes.toggle'), onClick: () => setNotesOpen((open) => !open),
+            },
+              h(Icon, { name: 'quote', size: 11 }),
+              h('span', null, fill(t('notes.count'), { count: notes.length })),
+              h('span', { className: 'dib-linked-chevron', 'aria-hidden': 'true' }, h(Icon, { name: 'chevron', size: 10 })),
+            ),
+            notesOpen ? h('ul', { className: 'dib-notes-list' },
+              notes.map((note) => h('li', { key: note.id, className: 'dib-note' },
+                h('span', { className: 'dib-note-mark', 'aria-hidden': 'true' }, '“'),
+                h('span', { className: 'dib-note-text' }, note.text),
+                typeof onRemoveNote === 'function'
+                  ? h('button', {
+                      type: 'button', className: 'dib-icon-btn', title: t('notes.remove'),
+                      'aria-label': fill(t('notes.removeTitle'), { text: chatTitleSummary(note.text) || t('item.untitled') }),
+                      disabled: saving, onClick: () => onRemoveNote(item, note),
+                    }, h(Icon, { name: 'close', size: 11, strokeWidth: 2 }))
+                  : null,
+              )),
+            ) : null,
+          )
+        : null
 
       if (editing) {
         return h('li', { ref: itemRef, className: itemClass, 'data-idea-id': item.id },
@@ -1326,8 +1464,6 @@ window.__ModuleLoader__.load({
               }),
               h('div', { className: 'dib-edit-foot' },
                 h('span', { className: 'dib-edit-hint' }, t('item.editHint')),
-                h('button', { type: 'button', className: 'dib-small-btn', disabled: saving, onMouseDown: (event) => event.preventDefault(), onClick: () => cancelEdit() }, t('item.cancel')),
-                h('button', { type: 'button', className: 'dib-small-btn primary', disabled: saving || !value.trim(), onMouseDown: (event) => event.preventDefault(), onClick: () => saveEdit() }, t('item.save')),
               ),
             ),
           ),
@@ -1374,6 +1510,8 @@ window.__ModuleLoader__.load({
           ),
           originSummary,
           sourceSummary,
+          linkedSummary,
+          notesSummary,
           reminder ? reminderSummary : null,
           reminderOpen ? h(ReminderEditor, {
             item, t, saving, currentSessionId,
@@ -1651,6 +1789,8 @@ window.__ModuleLoader__.load({
 .dib-capture-action:disabled{opacity:.6;cursor:default}
 .dib-capture-action:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:-2px}
 @media(hover:hover){.dib-capture-action:hover:not(:disabled){background:var(--dsw-alias-button-floating-hover)}}
+.dib-capture-actions{display:inline-flex;align-items:center}
+.dib-capture-origin{border-inline-start:0.5px solid var(--dsw-alias-border-l3)}
 .dib-capture-error{margin-left:2px;color:var(--dsw-alias-state-error-primary);font:inherit;font-size:11px;line-height:16px}
 `
 
@@ -1749,17 +1889,77 @@ window.__ModuleLoader__.load({
         }
       }
 
+      // Appending to the original idea keeps its context intact. The note
+      // carries the same provenance snapshot as a new idea has: session id,
+      // title, turn and message anchor from the moment the selection was made.
+      async function captureToOrigin() {
+        if (busyRef.current || !originIdea) return
+        let selected
+        try { selected = readText() } catch { selected = null }
+        if (selected === null || selected === undefined) { dismiss(); return }
+        const text = String(selected).replace(/\r\n?/g, '\n').trim()
+        if (!text) { dismiss(); return }
+        if (text.length > MAX_TEXT_LENGTH) { setStatus('tooLong'); return }
+        busyRef.current = true
+        setStatus('busyOrigin')
+        try {
+          const anchor = anchorRef.current || {}
+          const result = await boardStore.dispatch({
+            type: 'addNote',
+            id: originIdea.id,
+            text,
+            source: {
+              sessionId,
+              sessionTitle,
+              turn: anchor.turn || '',
+              messageKey: anchor.messageKey || '',
+              messageKind: anchor.messageKind || '',
+              fromIdeaId: originIdea.id,
+              fromIdeaText: originIdea.text,
+            },
+          })
+          if (result.ok) {
+            busyRef.current = false
+            clearSelection()
+            dismiss()
+            return
+          }
+          setStatus(result.code === 'NOTES_FULL' ? 'notesFull' : 'originFailed')
+        } finally {
+          busyRef.current = false
+        }
+      }
+
       const titleText = fill(t('selection.actionTitle'), { project: projectDisplayName(workspace) || t('project.unknown') })
-      const failed = status === 'failed' || status === 'tooLong'
+      const originTitle = originIdea
+        ? fill(t('selection.toOriginTitle'), { text: chatTitleSummary(originIdea.text) || t('item.untitled') })
+        : ''
+      const failed = status === 'failed' || status === 'tooLong' || status === 'originFailed' || status === 'notesFull'
+      const failedText = status === 'tooLong'
+        ? t('selection.tooLong')
+        : status === 'originFailed'
+          ? t('selection.toOriginFailed')
+          : status === 'notesFull'
+            ? t('selection.notesFull')
+            : t('selection.failed')
+      const busy = status === 'busy' || status === 'busyOrigin'
       return h(React.Fragment, null,
         h('style', null, SELECTION_CSS),
-        h('button', {
-          type: 'button', className: 'dib-capture-action', title: titleText, 'aria-label': titleText,
-          disabled: status === 'busy', 'aria-busy': status === 'busy' ? 'true' : undefined,
-          onPointerDown: (event) => event.preventDefault(),
-          onClick: capture,
-        }, status === 'busy' ? t('selection.working') : t('selection.action')),
-        failed ? h('span', { className: 'dib-capture-error', role: 'alert' }, t(status === 'tooLong' ? 'selection.tooLong' : 'selection.failed')) : null,
+        h('div', { className: 'dib-capture-actions' },
+          h('button', {
+            type: 'button', className: 'dib-capture-action', title: titleText, 'aria-label': titleText,
+            disabled: busy, 'aria-busy': status === 'busy' ? 'true' : undefined,
+            onPointerDown: (event) => event.preventDefault(),
+            onClick: capture,
+          }, status === 'busy' ? t('selection.working') : t('selection.action')),
+          originIdea ? h('button', {
+            type: 'button', className: 'dib-capture-action dib-capture-origin', title: originTitle, 'aria-label': originTitle,
+            disabled: busy, 'aria-busy': status === 'busyOrigin' ? 'true' : undefined,
+            onPointerDown: (event) => event.preventDefault(),
+            onClick: captureToOrigin,
+          }, status === 'busyOrigin' ? t('selection.toOriginBusy') : t('selection.toOrigin')) : null,
+        ),
+        failed ? h('span', { className: 'dib-capture-error', role: 'alert' }, failedText) : null,
       )
     }
 
@@ -1881,6 +2081,10 @@ window.__ModuleLoader__.load({
       const [quickTargetId, setQuickTargetId] = useState('')
       const [quickDrafts, setQuickDrafts] = useState({})
       const [showDone, setShowDone] = useState(false)
+      // Completed ideas from another project can still be the target of a
+      // relationship link. Global normally hides done items; peek shows only
+      // that one card until the view changes or another jump happens.
+      const [peekDoneId, setPeekDoneId] = useState('')
       const [undoEntry, setUndoEntry] = useState(null)
       const [undoHover, setUndoHover] = useState(false)
       const [undoFocused, setUndoFocused] = useState(false)
@@ -1966,6 +2170,18 @@ window.__ModuleLoader__.load({
       const projectPending = useMemo(() => projectItems.filter((item) => !item.done).sort(compareOrder), [projectItems])
       const projectDone = useMemo(() => projectItems.filter((item) => item.done).sort((a, b) => (b.completedAt || b.updatedAt) - (a.completedAt || a.updatedAt)), [projectItems])
       const totalPending = useMemo(() => state.items.filter((item) => !item.done).length, [state.items])
+      const ideaIds = useMemo(() => new Set(state.items.map((item) => item.id)), [state.items])
+      const linkedByIdea = useMemo(() => {
+        const map = new Map()
+        for (const entry of state.items) {
+          const originId = entry.source && typeof entry.source === 'object' ? entry.source.fromIdeaId : ''
+          if (!originId) continue
+          if (!map.has(originId)) map.set(originId, [])
+          map.get(originId).push(entry)
+        }
+        for (const list of map.values()) list.sort((a, b) => a.createdAt - b.createdAt)
+        return map
+      }, [state.items])
       const targetWorkspaces = useMemo(() => {
         const known = new Set(workspaces.map((entry) => entry.workspaceId))
         const extras = []
@@ -1989,7 +2205,7 @@ window.__ModuleLoader__.load({
       const groups = useMemo(() => {
         const map = new Map()
         for (const item of state.items) {
-          if (item.done) continue
+          if (item.done && item.id !== peekDoneId) continue
           let group = map.get(item.workspaceId)
           if (!group) {
             group = { workspaceId: item.workspaceId, items: [], latest: 0, first: item }
@@ -2007,7 +2223,7 @@ window.__ModuleLoader__.load({
           return b.latest - a.latest
         })
         return list
-      }, [state.items, workspaceId])
+      }, [state.items, workspaceId, peekDoneId])
 
       useEffect(() => {
         if (quickTargetId && !groups.some((group) => group.workspaceId === quickTargetId)) {
@@ -2226,6 +2442,42 @@ window.__ModuleLoader__.load({
         })
       }
 
+      function ideaLinkProps(item) {
+        const originId = item.source && typeof item.source === 'object' ? item.source.fromIdeaId : ''
+        return {
+          linkedIdeas: linkedByIdea.get(item.id) || [],
+          originExists: originId ? ideaIds.has(originId) : undefined,
+          onJumpToIdea: jumpToIdea,
+          onRemoveNote: removeIdeaNote,
+        }
+      }
+
+      // Follow the relation in either direction: find the target across
+      // project/global views, reveal a completed target, then focus and
+      // scroll its card. Focus stays on a card so arrow/Ctrl+C shortcuts work.
+      function jumpToIdea(id) {
+        const target = state.items.find((entry) => entry.id === id)
+        if (!target) return
+        const targetView = workspaceId && target.workspaceId === workspaceId ? 'project' : 'global'
+        if (targetView !== view) changeView(targetView)
+        if (target.done) setShowDone(true)
+        setPeekDoneId(targetView === 'global' && target.done ? target.id : '')
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            const panel = panelRef.current
+            if (!panel) return
+            const card = panel.querySelector('[data-idea-id="' + id + '"]')
+            if (!card) return
+            card.focus()
+            if (typeof card.scrollIntoView === 'function') card.scrollIntoView({ block: 'nearest' })
+          })
+        })
+      }
+
+      async function removeIdeaNote(item, note) {
+        await boardStore.dispatch({ type: 'removeNote', id: item.id, noteId: note.id })
+      }
+
       async function applyReorder(targetWorkspaceId, nextIds, previousIds, focusId) {
         const result = await boardStore.dispatch({ type: 'reorder', workspaceId: targetWorkspaceId, ids: nextIds })
         if (result.ok) {
@@ -2388,6 +2640,7 @@ window.__ModuleLoader__.load({
         // Every visit to Global starts from the current project again.
         setSelectedTargetId('')
         setQuickTargetId('')
+        setPeekDoneId('')
       }
 
       function onTabKeyDown(event, current) {
@@ -2466,6 +2719,7 @@ window.__ModuleLoader__.load({
                 dragging: !!dragState && dragState.id === item.id, dropIndicator,
                 onDragOverCard: (event) => dragOverCard(event, index, item),
                 onChat: sidechat ? chatWithIdea : undefined, chatBusy: chatBusyId === item.id,
+                ...ideaLinkProps(item),
               })
             }),
           )
@@ -2536,6 +2790,7 @@ window.__ModuleLoader__.load({
                     onDragBlockedClick: () => setDragHint(t('drag.blocked')),
                     dragging: !!dragState && dragState.id === item.id,
                     onChat: sidechat ? chatWithIdea : undefined, chatBusy: chatBusyId === item.id,
+                    ...ideaLinkProps(item),
                   })),
                 ),
               )
@@ -2559,6 +2814,7 @@ window.__ModuleLoader__.load({
               key: item.id, item, t, now, saving: busy, scheduleAvailable: state.scheduleAvailable === true, currentSessionId: sessionId,
               onToggle: toggleItem, onEdit: editItem, onDelete: deleteItem, onSchedule: scheduleItem, onUnschedule: unscheduleItem,
               onChat: sidechat ? chatWithIdea : undefined, chatBusy: chatBusyId === item.id,
+              ...ideaLinkProps(item),
             })),
           ) : null,
         )
