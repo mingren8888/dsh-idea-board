@@ -1,5 +1,7 @@
 # Add plugin: dsh-idea-board
 
+> This is the original marketplace submission snapshot (0.3.1-era); current features and releases are documented in the repository README and CHANGELOG.
+
 ## What this adds
 
 `dsh-idea-board` is a lightweight, project-scoped idea inbox and todo board for DeepSeek Harness. It lets you capture a thought in a session's right sidebar without starting another conversation, keeps the **This project** list isolated by workspace, and provides a **Global** view that groups unfinished ideas by project with per-project quick capture.
