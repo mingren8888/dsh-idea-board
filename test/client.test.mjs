@@ -18,6 +18,28 @@ const searchHelpers = (() => {
   )
 })()
 
+const workspaceHelpers = (() => {
+  const start = source.indexOf('    function workspaceForSession(')
+  const end = source.indexOf('    function projectDisplayName')
+  assert.ok(start > 0 && end > start, 'workspace helpers are present in client.js')
+  return vm.runInNewContext(
+    source.slice(start, end) + '; ({ workspaceForSession, workspaceForSessionLineage })',
+    {},
+    { filename: 'client.workspace-helpers.js' },
+  )
+})()
+
+const chatTitleHelpers = (() => {
+  const start = source.indexOf('    const CHAT_TITLE_SUMMARY_LIMIT')
+  const end = source.indexOf('    async function openSidechatWithIdea')
+  assert.ok(start > 0 && end > start, 'side-chat title helpers are present in client.js')
+  return vm.runInNewContext(
+    source.slice(start, end) + '; ({ chatTitleSummary })',
+    {},
+    { filename: 'client.chat-title-helpers.js' },
+  )
+})()
+
 function loadClient() {
   let definition
   const sandbox = {
@@ -220,10 +242,49 @@ test('session selections capture source provenance and open an optional side cha
   expectSource('messageKey: anchor.messageKey ||')
   expectSource('messageKind: anchor.messageKind ||')
   expectSource('if (!eligible || !workspace) return null')
-  expectSource('scope.remote.sidechat.fork({ sessionId: main, titlePrefix: t(\'chat.titlePrefix\') })')
+  expectSource("const titlePrefix = fill(t('chat.titlePrefix'), { summary: chatTitleSummary(ideaText) || t('item.untitled') })")
+  expectSource('scope.remote.sidechat.fork({ sessionId: main, titlePrefix })')
+  expectSource("return !!entry && entry.origin !== 'subagent'")
+  assert.equal(source.includes("entry.origin !== 'side'"), false, 'side chats may also capture selections')
+  expectSource('const workspace = workspaceForSessionLineage(workspaces, sessionsById, sessionId)')
   expectSource('scope.conversation.input.for(reference.binding.ctx).insertQuote(ideaText)')
   expectSource("'dsh-resource://sidechat/session/' + encodeURIComponent(childId)")
   expectSource('if (reference && typeof reference.release === \'function\') reference.release()')
+})
+
+test('side-chat titles start with a single-line, length-capped idea summary', () => {
+  const { chatTitleSummary } = chatTitleHelpers
+  assert.equal(chatTitleSummary('调研异常检测，寻找一个不容易误检测且能控制的模型'), '调研异常检测，寻找一个不容易误检测且能控…')
+  assert.equal(chatTitleSummary('  第一行\n  第二行  '), '第一行 第二行')
+  assert.equal(chatTitleSummary('a'.repeat(20)), 'a'.repeat(20))
+  assert.equal(chatTitleSummary('a'.repeat(21)), 'a'.repeat(20) + '…')
+  assert.equal(chatTitleSummary('Understand failure modes in rollout evaluation'), 'Understand failure…')
+  assert.equal(chatTitleSummary('   \n '), '')
+  assert.equal(chatTitleSummary(null), '')
+})
+
+test('side-chat selections resolve a project through their source conversation', () => {
+  const { workspaceForSessionLineage } = workspaceHelpers
+  const workspaces = [
+    { workspaceId: 'work', sessionIds: ['main', 'other'] },
+    { workspaceId: 'side-own', sessionIds: ['attached'] },
+  ]
+  const sessionsById = {
+    main: { id: 'main' },
+    child: { id: 'child', parentId: 'main', origin: 'side' },
+    grandchild: { id: 'grandchild', parentId: 'child', origin: 'side' },
+    attached: { id: 'attached', parentId: 'main', origin: 'side' },
+    'other-child': { id: 'other-child', parentId: 'other', origin: 'side' },
+    loopA: { id: 'loopA', parentId: 'loopB' },
+    loopB: { id: 'loopB', parentId: 'loopA' },
+  }
+  assert.equal(workspaceForSessionLineage(workspaces, sessionsById, 'main').workspaceId, 'work')
+  assert.equal(workspaceForSessionLineage(workspaces, sessionsById, 'grandchild').workspaceId, 'work')
+  assert.equal(workspaceForSessionLineage(workspaces, sessionsById, 'attached').workspaceId, 'side-own')
+  assert.equal(workspaceForSessionLineage(workspaces, sessionsById, 'other-child').workspaceId, 'work')
+  assert.equal(workspaceForSessionLineage(workspaces, sessionsById, 'loopA'), undefined)
+  assert.equal(workspaceForSessionLineage(workspaces, sessionsById, 'missing'), undefined)
+  assert.equal(workspaceForSessionLineage(workspaces, null, 'grandchild'), undefined)
 })
 
 test('quick capture guards focus ownership and Escape during composition', () => {

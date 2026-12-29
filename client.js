@@ -79,7 +79,7 @@ window.__ModuleLoader__.load({
       'item.clickToEdit': '双击编辑这条灵感',
       'item.chat': '聊一聊',
       'item.chatBusy': '正在打开侧边对话…',
-      'chat.titlePrefix': '灵感',
+      'chat.titlePrefix': '聊灵感 · {summary}',
       'chat.failed': '没能打开侧边对话，请稍后再试。',
       'chat.noTurn': '这条对话还没有可复用的消息，先聊一轮再试。',
       'chat.dismiss': '关闭提示',
@@ -206,7 +206,7 @@ window.__ModuleLoader__.load({
       'item.clickToEdit': 'Double-click to edit this idea',
       'item.chat': 'Chat about it',
       'item.chatBusy': 'Opening side chat…',
-      'chat.titlePrefix': 'Idea',
+      'chat.titlePrefix': 'Chat about idea · {summary}',
       'chat.failed': 'Could not open a side chat. Please try again.',
       'chat.noTurn': 'This conversation has no messages to branch from yet. Chat a little, then try again.',
       'chat.dismiss': 'Dismiss',
@@ -858,6 +858,22 @@ window.__ModuleLoader__.load({
     function workspaceForSession(workspaces, sessionId) {
       if (typeof sessionId !== 'string') return undefined
       return workspaces.find((workspace) => Array.isArray(workspace.sessionIds) && workspace.sessionIds.includes(sessionId))
+    }
+
+    // Side chats are attached to their source's workspace. If the client list
+    // has not caught up with that attachment, walk parentId back to the
+    // project that owns the source conversation.
+    function workspaceForSessionLineage(workspaces, sessionsById, sessionId) {
+      let current = sessionId
+      const seen = new Set()
+      while (typeof current === 'string' && current.length > 0 && !seen.has(current)) {
+        seen.add(current)
+        const direct = workspaceForSession(workspaces, current)
+        if (direct) return direct
+        const entry = sessionsById && typeof sessionsById === 'object' ? sessionsById[current] : null
+        current = entry && typeof entry.parentId === 'string' ? entry.parentId : ''
+      }
+      return undefined
     }
 
     function projectDisplayName(workspace) {
@@ -1634,9 +1650,10 @@ window.__ModuleLoader__.load({
       const [status, setStatus] = useState('idle')
       const anchorRef = useRef(null)
       const busyRef = useRef(false)
+      const sessionsById = useSessions((list) => (list && list.byId ? list.byId : null))
       const eligible = useSessions((list) => {
         const entry = list && list.byId ? list.byId[sessionId] : null
-        return !!entry && entry.origin !== 'side' && entry.origin !== 'subagent'
+        return !!entry && entry.origin !== 'subagent'
       })
       const sessionTitle = useSessions((list) => {
         const entry = list && list.byId ? list.byId[sessionId] : null
@@ -1644,7 +1661,7 @@ window.__ModuleLoader__.load({
       })
       const wsSnapshot = useWorkspaceSnapshot(useWorkspaces)
       const workspaces = useMemo(() => workspacesOf(wsSnapshot), [wsSnapshot])
-      const workspace = workspaceForSession(workspaces, sessionId)
+      const workspace = workspaceForSessionLineage(workspaces, sessionsById, sessionId)
 
       // The floating selection bar is only mounted while text is selected.
       // Keep the message coordinates from before the click can collapse it.
@@ -1750,6 +1767,20 @@ window.__ModuleLoader__.load({
       })
     }
 
+    const CHAT_TITLE_SUMMARY_LIMIT = 20
+
+    // A side-chat tab is narrow, so name it with a short, single-line idea
+    // summary. The sidechat plugin appends its own (n) counter as needed.
+    function chatTitleSummary(text) {
+      const collapsed = String(text == null ? '' : text).replace(/\s+/g, ' ').trim()
+      const chars = Array.from(collapsed)
+      if (chars.length <= CHAT_TITLE_SUMMARY_LIMIT) return collapsed
+      const cut = chars.slice(0, CHAT_TITLE_SUMMARY_LIMIT)
+      const space = cut.lastIndexOf(' ')
+      if (space >= Math.floor(CHAT_TITLE_SUMMARY_LIMIT / 2)) cut.splice(space)
+      return cut.join('').trimEnd() + '…'
+    }
+
     /**
      * Fork the on-screen conversation into a side chat and quote this idea in
      * its composer. This mirrors the sidechat plugin's own "fork with quote"
@@ -1759,9 +1790,10 @@ window.__ModuleLoader__.load({
       let main = ''
       try { main = scope.sidebarRight.mounted.getSnapshot() } catch { main = '' }
       if (typeof main !== 'string' || !main) return { ok: false, key: 'chat.failed' }
+      const titlePrefix = fill(t('chat.titlePrefix'), { summary: chatTitleSummary(ideaText) || t('item.untitled') })
       let result
       try {
-        result = await scope.remote.sidechat.fork({ sessionId: main, titlePrefix: t('chat.titlePrefix') })
+        result = await scope.remote.sidechat.fork({ sessionId: main, titlePrefix })
       } catch {
         return { ok: false, key: 'chat.failed' }
       }
